@@ -1908,6 +1908,10 @@ pub struct App {
     /// start on the system's default again unless Printing remembers the
     /// last choices (#2056).
     pub printer_last: Option<String>,
+    /// The Print dialog's range set when Apply was pressed (range, pages,
+    /// odd or even, copies), which the next Print dialog of this session
+    /// starts with; not kept across runs (#4531).
+    pub print_range_applied: Option<(usize, String, usize, u32)>,
     pub preview_selected_only: bool,
     pub page_sorter: bool,
     /// View > Multipage View: every page laid out beside the current one.
@@ -3792,6 +3796,7 @@ impl App {
             duplex_backs: None,
             printers_seen: Vec::new(),
             printer_last: None,
+            print_range_applied: None,
             preview_selected_only: false,
             page_sorter: false,
             multipage: false,
@@ -11596,6 +11601,13 @@ impl App {
         st.printers = self.printers_seen.clone();
         if self.printer_last.is_some() {
             st.printer = self.printer_last.clone();
+        }
+        if let Some((range, pages, parity, copies)) = &self.print_range_applied {
+            st.range = *range;
+            st.pages = pages.clone();
+            st.parity = *parity;
+            st.copies = *copies;
+            st.all_pages = *range != 1;
         }
         if !st.printers.is_empty() {
             st.printer = crate::printers::starting_printer(st.printer.as_deref(), &st.printers);
