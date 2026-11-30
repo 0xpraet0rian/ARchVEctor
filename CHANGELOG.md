@@ -4,7 +4,7 @@ Versions follow the tags of this repository; every push to `main` also
 publishes a nightly build. [`docs/features.md`](docs/features.md) has the
 full, row-by-row status.
 
-## Unreleased
+## 0.54.1 (2026-11-30)
 
 - Thanks to @ratmanz0000: My Shapes and shelf names may be 255 characters long (#3984); the page picture sits on whole device pixels, so the page edges no longer shimmer while zooming (#4023); fewer scans of the page for connectors, text frames and empty clip frame marks (#4601); zooming in steps reuses the page's measured geometry and drops a stale picture strip instead of showing it at the wrong size (#4547).
 - Thanks to @vegegoku: dimensions in an opened .cdr keep their anchors on the right objects, or stay where they are, instead of following an unrelated object that took the old number (#4429).
