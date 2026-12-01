@@ -18,6 +18,13 @@ full, row-by-row status.
 - Fit Objects to Path: presets keep a motif and its placement settings to use again in any drawing, in a searchable library with pictures; applying one is one undo step, and a live preset follows later edits of its path (#4304; PR #4305 by awd-studio).
 - Windows: another program can show one of its windows as a TraceDraw panel through the drawing's MCP link (dock_window and undock_window), for tools that work beside the drawing (PR #4286 by SnakyWarrior).
 - Export to PDF: Compress pictures and Target file size start off at each export; the quality and size chosen are kept (#4749).
+- Text > Tabs: the list of tab stops scrolls inside the window, and Remove all tabs clears it at once; with many tabs the window grew past the screen and the buttons under the list could not be reached (#4551).
+- Align and Distribute inside a clip frame whose contents are being edited lines the objects up with the frame, not with the page (#4734).
+- A line or an object with no fill lying on a guideline is picked by a click anywhere the guideline would be, also while the guideline shows its rotation handles; the guideline took every click (#4651).
+- Break Apart Keeping Holes works on a text too: it becomes curves first, in the same undo step; on a text not converted it did nothing (#3700).
+- Connectors: an end moved with the Shape tool and dropped anywhere on an object joins it right there, not only on one of its anchors; dropped away from the anchors it let the connector go (#3860).
+- Zoom to Selection, Zoom to Fit and the Zoom tool's box fill the window with only a thin edge round what they show; they left a wide margin (#4093).
+- Export with the options window turned off exports the selection when something is selected, as there is no Selected only box to tick; it wrote the whole page (#4256).
 
 ## 0.55.1 (2026-12-01)
 
