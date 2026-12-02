@@ -6,6 +6,11 @@ full, row-by-row status.
 
 ## Unreleased
 
+- Image Adjustments: new Exposure, Vibrance, Texture, Clarity, Dehaze, Vignette and Grain sliders, and large blurs change smoothly with the radius instead of in steps, without banding in flat areas (#4666).
+- Photo editor: Edit > Edit Selection with AI (shown while AI features are on) changes what is inside the selection as asked in words; only the selected area with a margin is sent, and only the selected pixels change, in one undo step (#4171).
+- Trace: a Color tolerance on the Colors tab joins colors closer than it into one, such as the shades the noise of a JPEG splits one flat color into (#4661).
+- Text: Text > Curves to Text turns lettering drawn as curves (capitals and figures) back into editable text in the installed font that draws it, at its place and size (#4712).
+- Options > Tools > Zoom/Pan: Sharpen pictures shown smaller keeps small print in reduced pictures legible on screen (#4923), and Draw tiny text as lines while moving draws plain text under 3 pixels tall as faint lines until the view rests, about three times faster on pages of thousands of small labels (#4949). Both are off at first.
 - Print: the Tile box of the Print dialog can show the poster's tiles on the page in the drawing window, dashed and named (A1, A2...), so where the cuts fall shows while drawing; they stay after the dialog closes until turned off there (#4562).
 - Text: a letter given its own letter spacing keeps its kerning with the letters beside it; the spacing keys moved only the letters after the caret but broke the pair before it apart (#2171).
 - Object Size box: "Show on the selection", off by default, resizes the selection as the width and height are typed; OK keeps the size, Cancel puts it back (#3799).
