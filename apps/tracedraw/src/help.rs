@@ -4,7 +4,7 @@
 //! A topic is a page of `docs/help/<lang>/` without the `.md`, with an
 //! optional `#anchor` (an explicit `{#id}` on one of its headings, the
 //! same in every language). The published Help lives at
-//! `<BASE><lang>/<page>.html#anchor`; every language has every page (a
+//! `<BASE><lang>/<page>.md#anchor`; every language has every page (a
 //! missing translation is published from the English page), so a link
 //! never breaks. See docs/behavior/help.md.
 
@@ -14,7 +14,8 @@ use crate::ui::dialogs::{Dialog, OptionsPage};
 
 /// Where the Help is published (`web/help_site.py` builds it into
 /// `site/help/`, the project's page).
-pub const BASE: &str = "https://tracedraw.github.io/tracedraw/help/";
+// AV: the Help pages are the Markdown files in the project's repository.
+pub const BASE: &str = "https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/help/";
 
 /// The first page of the Help.
 pub const HOME: &str = "index";
@@ -33,8 +34,8 @@ pub fn url_in(topic: &str, lang: &str) -> String {
     };
     let page = if page.is_empty() { HOME } else { page };
     match anchor {
-        Some(a) => format!("{BASE}{lang}/{page}.html#{a}"),
-        None => format!("{BASE}{lang}/{page}.html"),
+        Some(a) => format!("{BASE}{lang}/{page}.md#{a}"),
+        None => format!("{BASE}{lang}/{page}.md"),
     }
 }
 
@@ -564,13 +565,13 @@ mod tests {
     fn urls_carry_the_language_and_fall_back_to_english() {
         assert_eq!(
             url_in("color/fills#mesh-fill", "pt-BR"),
-            "https://tracedraw.github.io/tracedraw/help/pt-BR/color/fills.html#mesh-fill"
+            "https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/help/en/color/fills.md#mesh-fill"
         );
         assert_eq!(
             url_in("printing/print", "xx"),
-            "https://tracedraw.github.io/tracedraw/help/en/printing/print.html"
+            "https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/help/en/printing/print.md"
         );
-        assert_eq!(url_in("", "ja"), format!("{BASE}ja/index.html"));
+        assert_eq!(url_in("", "ja"), format!("{BASE}en/index.md"));
     }
 
     #[test]

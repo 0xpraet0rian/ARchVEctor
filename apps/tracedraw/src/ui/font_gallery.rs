@@ -20,7 +20,7 @@ use crate::i18n::{tr, trf};
 
 /// Where the list of families comes from: the catalog TraceDraw's site
 /// publishes for the browser build.
-pub const CATALOG_URL: &str = "https://tracedraw.github.io/tracedraw/fonts/catalog.json";
+pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/0xpraet0rian/ARchVEctor/main/fonts/catalog.json";
 
 /// The most bytes one font file may have (the largest families of the
 /// collection have files of about 20 MB).
