@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img">
+<title>ARchVEctor archaeological vector emblem</title>
+<defs>
+<linearGradient id="clay" x2=".8" y2="1"><stop stop-color="#ffe4a8"/><stop offset=".5" stop-color="#d89a50"/><stop offset="1" stop-color="#914d27"/></linearGradient>
+<linearGradient id="spectrum" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#087bff"/><stop offset=".18" stop-color="#00d9d0"/><stop offset=".36" stop-color="#65dc25"/><stop offset=".55" stop-color="#ffe600"/><stop offset=".72" stop-color="#ff7900"/><stop offset=".86" stop-color="#f21c45"/><stop offset="1" stop-color="#6814a6"/></linearGradient>
+<linearGradient id="silver" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+<clipPath id="body"><path d="M302 142Q500 104 698 142L676 207Q655 231 656 278Q657 328 713 371Q825 455 818 574Q811 698 685 826Q648 865 640 910H360Q352 865 315 826Q189 698 182 574Q175 455 287 371Q343 328 344 278Q345 231 324 207Z"/></clipPath>
+</defs>
+<path d="M183 163Q485-38 817 163" fill="none" stroke="#f8f5ed" stroke-width="10" stroke-linecap="round"/>
+<g fill="#fffaf0" stroke="#17202b" stroke-width="9"><circle cx="183" cy="163" r="20"/><circle cx="817" cy="163" r="20"/><rect x="478" y="46" width="44" height="44" rx="2"/></g>
+<path d="M302 142Q500 104 698 142L676 207Q655 231 656 278Q657 328 713 371Q825 455 818 574Q811 698 685 826Q648 865 640 910H360Q352 865 315 826Q189 698 182 574Q175 455 287 371Q343 328 344 278Q345 231 324 207Z" fill="#f4efe4" stroke="#fff0c7" stroke-width="12"/>
+<g clip-path="url(#body)">
+<rect x="500" y="100" width="400" height="830" fill="#9299a3"/>
+<path d="M500 110C700 130 780 250 650 365S600 515 790 565L850 930H500Z" fill="#061a34" opacity=".27"/>
+<g fill="none" stroke="#17202b" stroke-width="18"><path d="M250 272H750M220 365H780M190 505H810M185 590H815M250 760H750M320 830H680"/></g>
+<path d="M202 414H798V484H202Z" fill="#17202b"/>
+<path d="M220 431h42v34h-25v-17h-17v-17h42v17h-17v17h-25m95-34h42v34h-25v-17h-17v-17h42v17h-17v17h-25m95-34h42v34h-25v-17h-17v-17h42v17h-17v17h-25m95-34h42v34h-25v-17h-17v-17h42v17h-17v17h-25m95-34h42v34h-25v-17h-17v-17h42v17h-17v17h-25" fill="none" stroke="#f4efe4" stroke-width="7"/>
+<path d="M205 625l55-70 55 70 55-70 55 70 55-70 55 70 55-70 55 70 55-70 55 70" fill="none" stroke="#17202b" stroke-width="18"/>
+<g fill="#17202b"><circle cx="260" cy="674" r="8"/><circle cx="370" cy="674" r="8"/><circle cx="480" cy="674" r="8"/><circle cx="590" cy="674" r="8"/><circle cx="700" cy="674" r="8"/></g>
+</g>
+<path d="M302 142Q500 104 698 142" fill="none" stroke="#fff1c9" stroke-width="13" stroke-linecap="round"/>
+<g fill="#17202b"><circle cx="385" cy="302" r="10"/><circle cx="430" cy="302" r="10"/><circle cx="475" cy="302" r="10"/><circle cx="520" cy="302" r="10"/></g>
+<g transform="translate(738 640) rotate(24) scale(1.12)" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-50 -128L-42 -184H42L50 -128Z" fill="#dbe4ed" stroke="#111c2a" stroke-width="12"/>
+<path d="M0 156C-22 104-84 46-88 -42L-68 -128Q0 -150 68 -128L88 -42C84 46 22 104 0 156Z" fill="url(#silver)" stroke="#111c2a" stroke-width="14"/>
+<path d="M-88 -42C-44 -64-16 -44 0 -12M88 -42C44 -64 16 -44 0 -12" fill="none" stroke="#172231" stroke-width="9"/>
+<path d="M0 156V-12" fill="none" stroke="#172231" stroke-width="9"/>
+<circle cx="0" cy="-12" r="17" fill="#101b28"/>
+</g>
+<path d="M85 900Q500 820 915 900" fill="none" stroke="#f4efe4" stroke-width="13" stroke-linecap="round"/>
+</svg>

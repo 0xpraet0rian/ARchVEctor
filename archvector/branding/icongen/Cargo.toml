@@ -1,0 +1,11 @@
+[package]
+name = "icongen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone dev tool (not part of the app): rasterises an SVG into PNGs and a Windows .ico.
+[dependencies]
+resvg = "0.51"
+
+[workspace]

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1118"/><stop offset="1" stop-color="#080a0f"/></linearGradient>
+<radialGradient id="glow" cx="150" cy="170" r="250" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7100" stop-opacity=".30"/><stop offset=".45" stop-color="#7a3a14" stop-opacity=".16"/><stop offset="1" stop-color="#0d1118" stop-opacity="0"/></radialGradient>
+<linearGradient id="spec" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00c9ff"/><stop offset=".25" stop-color="#00d09a"/><stop offset=".5" stop-color="#ffd000"/><stop offset=".75" stop-color="#ff7100"/><stop offset="1" stop-color="#e0309a"/></linearGradient>
+<pattern id="mm" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#f6f0e5" stroke-opacity=".035" stroke-width="1"/></pattern>
+<pattern id="cm" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#f6f0e5" stroke-opacity=".07" stroke-width="1"/></pattern>
+</defs>
+<rect width="640" height="340" fill="url(#bg)"/>
+<rect width="640" height="340" fill="url(#mm)"/>
+<rect width="640" height="340" fill="url(#cm)"/>
+<rect width="640" height="340" fill="url(#glow)"/>
+<g fill="none" stroke="#f6f0e5" stroke-opacity=".28" stroke-width="1">
+<path d="M262 64C330 6 450 98 618 38"/>
+<path d="M262 64L300 22M618 38L580 74" stroke-opacity=".18"/>
+</g>
+<g fill="#0d1118" stroke="#f6f0e5" stroke-opacity=".5" stroke-width="1.2"><rect x="257" y="59" width="10" height="10"/><rect x="613" y="33" width="10" height="10"/></g>
+<g fill="#ff7100" fill-opacity=".7"><circle cx="300" cy="22" r="3.5"/><circle cx="580" cy="74" r="3.5"/></g>
+<path d="M0 328V316H14V325H5V320H9M24 328V316H38V325H29V320H33M48 328V316H62V325H53V320H57M72 328V316H86V325H77V320H81M96 328V316H110V325H101V320H105M120 328V316H134V325H125V320H129M144 328V316H158V325H149V320H153M168 328V316H182V325H173V320H177M192 328V316H206V325H197V320H201M216 328V316H230V325H221V320H225M240 328V316H254V325H245V320H249M264 328V316H278V325H269V320H273M288 328V316H302V325H293V320H297M312 328V316H326V325H317V320H321M336 328V316H350V325H341V320H345M360 328V316H374V325H365V320H369M384 328V316H398V325H389V320H393M408 328V316H422V325H413V320H417M432 328V316H446V325H437V320H441M456 328V316H470V325H461V320H465M480 328V316H494V325H485V320H489M504 328V316H518V325H509V320H513M528 328V316H542V325H533V320H537M552 328V316H566V325H557V320H561M576 328V316H590V325H581V320H585M600 328V316H614V325H605V320H609M624 328V316H638V325H629V320H633" fill="none" stroke="#ff7100" stroke-opacity=".38" stroke-width="1.6" stroke-linejoin="miter"/>
+<path d="M0 328H640" stroke="#ff7100" stroke-opacity=".38" stroke-width="1.6"/>
+</svg>
