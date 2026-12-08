@@ -6,6 +6,7 @@ full, row-by-row status.
 
 ## Unreleased
 
+- .cdr: superscript and subscript text, strikeouts and underlines drawn double or on words only now open as they were made, so lines no longer wrap early and the last line stays inside its frame (#5579).
 - Picture Captions: a picture named after its file shows the name without the file's extension ("Shirt front", not "Shirt front.jpg") (#2180).
 - Print, several pages per sheet: the grid goes up to 99 columns and 99 rows, as the fields allow, so small labels fill a large sheet with more than 108 copies (3/4 inch labels on a tabloid sheet: 308), with Repeat the pages to fill the sheet too (#4806).
 - Text (Options > Text, off at first): a text inside an envelope, a perspective or a distortion shows straight on its lines while the Text tool edits it, and the warp comes back when editing ends (#3010).
