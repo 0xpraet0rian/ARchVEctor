@@ -3,7 +3,7 @@
 
 use resvg::{tiny_skia, usvg};
 
-const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
+const SIZES: [u32; 10] = [16, 24, 32, 48, 64, 128, 192, 256, 512, 1024];
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -26,17 +26,18 @@ fn main() {
     }
 
     // ICO container: ICONDIR + ICONDIRENTRY per image + PNG blobs (supported since Windows Vista).
+    let pngs_ico: Vec<(u32, Vec<u8>)> = pngs.iter().filter(|(s, _)| *s <= 256).cloned().collect();
     let mut ico = vec![0, 0, 1, 0];
-    ico.extend((pngs.len() as u16).to_le_bytes());
-    let mut offset = 6 + 16 * pngs.len() as u32;
-    for (s, png) in &pngs {
+    ico.extend((pngs_ico.len() as u16).to_le_bytes());
+    let mut offset = 6 + 16 * pngs_ico.len() as u32;
+    for (s, png) in &pngs_ico {
         let d = if *s >= 256 { 0 } else { *s as u8 };
         ico.extend([d, d, 0, 0, 1, 0, 32, 0]);
         ico.extend((png.len() as u32).to_le_bytes());
         ico.extend(offset.to_le_bytes());
         offset += png.len() as u32;
     }
-    for (_, png) in &pngs {
+    for (_, png) in &pngs_ico {
         ico.extend(png);
     }
     std::fs::write(format!("{}/archvector.ico", args[2]), ico).expect("write ico");
