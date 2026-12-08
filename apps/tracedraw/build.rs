@@ -14,9 +14,9 @@ fn main() {
         }
         let mut res = winresource::WindowsResource::new();
         res.set_icon("../../assets/icon/tracedraw.ico");
-        res.set("ProductName", "TraceDraw");
-        res.set("FileDescription", "TraceDraw vector editor");
-        res.set("CompanyName", "TraceDraw");
+        res.set("ProductName", "ARchVEctor");
+        res.set("FileDescription", "ARchVEctor vector editor");
+        res.set("CompanyName", "ARchVEctor");
         res.set(
             "LegalCopyright",
             "Copyright \u{a9} 2026 TraceDraw members and contributors",

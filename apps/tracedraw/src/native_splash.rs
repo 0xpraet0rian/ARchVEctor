@@ -329,7 +329,7 @@ mod imp {
                 *p = Some(Paint {
                     icon: icon_image(),
                     started: web_time::Instant::now(),
-                    name: "TraceDraw".into(),
+                    name: "ARchVEctor".into(),
                     tagline: crate::i18n::tr("dialog.about_tagline"),
                     version: format!("v{}", env!("CARGO_PKG_VERSION")),
                 });
@@ -391,7 +391,7 @@ mod imp {
         if CLOSED.load(Ordering::SeqCst) {
             return;
         }
-        let title = wide("TraceDraw");
+        let title = wide("ARchVEctor");
         // In front of the windows already open (#4584).
         let hwnd = CreateWindowExW(
             WS_EX_APPWINDOW | WS_EX_TOPMOST,
@@ -538,7 +538,7 @@ mod imp {
         let name_h = 46.0 * s * 1.25;
         let tag_h = 17.0 * s * 1.3;
         let mut y = iy + side / 2.0 - (name_h + tag_h) / 2.0;
-        let (first, second) = p.name.split_at(5.min(p.name.len()));
+        let (first, second) = p.name.split_at(4.min(p.name.len()));
         let wx = text(name_font, left, y, first, Color32::WHITE);
         text(name_font, left + wx as f32, y, second, brand::NAME_ACCENT);
         y += name_h;
