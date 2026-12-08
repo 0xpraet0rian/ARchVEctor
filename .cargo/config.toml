@@ -15,3 +15,14 @@ rustflags = ["-C", "target-feature=+crt-static"]
 # 32-bit Windows 10 (#1975).
 [target.i686-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# AV: quick builds for trying changes (`cargo build --profile fast -p tracedraw`,
+# program in target/fast/). Low optimisation, many code-generation units,
+# incremental, no LTO. Not for releases.
+[profile.fast]
+inherits = "release"
+opt-level = 1
+lto = false
+codegen-units = 32
+incremental = true
+debug = 0
