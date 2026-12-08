@@ -6,14 +6,25 @@ use egui::epaint::CubicBezierShape;
 use egui::{Color32, Context, CornerRadius, Painter, Pos2, Rect, Stroke, TextureHandle, Vec2};
 use std::sync::Arc;
 
-pub const TOP_LEFT: Color32 = Color32::from_rgb(0x24, 0x44, 0x75);
-pub const TOP_RIGHT: Color32 = Color32::from_rgb(0x1A, 0x31, 0x58);
-pub const BOTTOM: Color32 = Color32::from_rgb(0x0E, 0x19, 0x2D);
-pub const CURVE: Color32 = Color32::from_rgb(0x5C, 0xAE, 0xFF);
-pub const NAME_ACCENT: Color32 = Color32::from_rgb(0x7F, 0xC3, 0xFF);
-pub const TAGLINE: Color32 = Color32::from_rgb(0xC9, 0xD7, 0xEC);
+// AV: the ARchVEctor palette (ivory, rust orange, muted grey on near-black).
+pub const TOP_LEFT: Color32 = Color32::from_rgb(0x12, 0x1A, 0x26);
+pub const TOP_RIGHT: Color32 = Color32::from_rgb(0x0D, 0x11, 0x18);
+pub const BOTTOM: Color32 = Color32::from_rgb(0x07, 0x0A, 0x0F);
+pub const CURVE: Color32 = Color32::from_rgb(0xFF, 0x71, 0x00);
+pub const NAME_ACCENT: Color32 = Color32::from_rgb(0xFF, 0x71, 0x00);
+pub const IVORY: Color32 = Color32::from_rgb(0xF6, 0xF0, 0xE5);
+/// The six spectrum colours of the progress bar.
+pub const SPECTRUM: [Color32; 6] = [
+    Color32::from_rgb(0x00, 0xC9, 0xFF),
+    Color32::from_rgb(0x00, 0xD0, 0x9A),
+    Color32::from_rgb(0xA6, 0xE2, 0x2E),
+    Color32::from_rgb(0xFF, 0xD0, 0x00),
+    Color32::from_rgb(0xFF, 0x71, 0x00),
+    Color32::from_rgb(0xE0, 0x30, 0x9A),
+];
+pub const TAGLINE: Color32 = Color32::from_rgb(0x89, 0x93, 0xA2);
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub const FOOTNOTE: Color32 = Color32::from_rgb(0x8F, 0xA3, 0xC0);
+pub const FOOTNOTE: Color32 = Color32::from_rgb(0x89, 0x93, 0xA2);
 
 /// The 128 px application icon, decoded once per session.
 pub fn icon(ctx: &Context) -> Option<TextureHandle> {
@@ -160,7 +171,7 @@ pub fn curves(painter: &Painter, r: Rect, scale: f32, nodes: &[f32]) {
 pub fn name_galley(painter: &Painter, size: f32) -> Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::default();
     let font = crate::theme::bold(size);
-    for (part, color) in [("ARch", Color32::WHITE), ("VEctor", NAME_ACCENT)] {
+    for (part, color) in [("ARch", IVORY), ("VE", NAME_ACCENT), ("ctor", IVORY)] {
         job.append(
             part,
             0.0,

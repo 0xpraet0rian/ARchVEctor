@@ -209,7 +209,7 @@ assets = [
 name = "tracedraw"
 summary = "Open-source vector illustration editor"
 license = "MIT OR Apache-2.0"
-url = "https://github.com/tracedraw/tracedraw"
+url = "https://github.com/0xpraet0rian/ARchVEctor"
 assets = [
     { source = "target/release/tracedraw", dest = "/usr/bin/tracedraw", mode = "755" },
     { source = "target/release/tracedraw-cli", dest = "/usr/bin/tracedraw-cli", mode = "755" },

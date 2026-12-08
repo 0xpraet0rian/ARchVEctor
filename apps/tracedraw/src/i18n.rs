@@ -11,58 +11,13 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{OnceLock, RwLock};
 
 /// Languages shipped with the app, in display order.
-pub const LANGUAGES: [(&str, &str); 22] = [
-    ("en", "English"),
-    ("zh-CN", "中文（简体）"),
-    ("hi", "हिन्दी"),
-    ("es", "Español"),
-    ("fr", "Français"),
-    ("ar", "العربية"),
-    ("bn", "বাংলা"),
-    ("ru", "Русский"),
-    ("pt-BR", "Português (Brasil)"),
-    ("id", "Bahasa Indonesia"),
-    ("de", "Deutsch"),
-    ("ja", "日本語"),
-    ("zh-TW", "中文（繁體）"),
-    ("it", "Italiano"),
-    ("nl", "Nederlands"),
-    ("pl", "Polski"),
-    ("tr", "Türkçe"),
-    ("cs", "Čeština"),
-    ("lo", "ພາສາລາວ"),
-    ("vi", "Tiếng Việt"),
-    ("eo", "Esperanto"),
-    ("uk", "Українська"),
-];
+// AV: English only (the other language files were removed from the fork).
+pub const LANGUAGES: [(&str, &str); 1] = [("en", "English")];
 
 /// The language files built into the program: all of them on the
 /// desktop.
 #[cfg(not(target_arch = "wasm32"))]
-const FILES: [(&str, &str); 22] = [
-    ("en", include_str!("../lang/en.toml")),
-    ("zh-CN", include_str!("../lang/zh-CN.toml")),
-    ("hi", include_str!("../lang/hi.toml")),
-    ("es", include_str!("../lang/es.toml")),
-    ("fr", include_str!("../lang/fr.toml")),
-    ("ar", include_str!("../lang/ar.toml")),
-    ("bn", include_str!("../lang/bn.toml")),
-    ("ru", include_str!("../lang/ru.toml")),
-    ("pt-BR", include_str!("../lang/pt-BR.toml")),
-    ("id", include_str!("../lang/id.toml")),
-    ("de", include_str!("../lang/de.toml")),
-    ("ja", include_str!("../lang/ja.toml")),
-    ("zh-TW", include_str!("../lang/zh-TW.toml")),
-    ("it", include_str!("../lang/it.toml")),
-    ("nl", include_str!("../lang/nl.toml")),
-    ("pl", include_str!("../lang/pl.toml")),
-    ("tr", include_str!("../lang/tr.toml")),
-    ("cs", include_str!("../lang/cs.toml")),
-    ("lo", include_str!("../lang/lo.toml")),
-    ("vi", include_str!("../lang/vi.toml")),
-    ("eo", include_str!("../lang/eo.toml")),
-    ("uk", include_str!("../lang/uk.toml")),
-];
+const FILES: [(&str, &str); 1] = [("en", include_str!("../lang/en.toml"))];
 
 /// The browser build embeds English only; the other languages are
 /// fetched from the page (`lang/<code>.toml`, see [`file_url`]).

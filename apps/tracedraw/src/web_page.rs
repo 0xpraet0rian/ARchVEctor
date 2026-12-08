@@ -440,9 +440,9 @@ mod tests {
             "Written in Rust",
             "MIT or Apache-2.0",
             // Where to go when loading stalls.
-            "https://github.com/tracedraw/tracedraw/releases/latest",
-            "https://github.com/tracedraw/tracedraw\"",
-            "https://github.com/tracedraw/tracedraw/issues",
+            "https://github.com/0xpraet0rian/ARchVEctor/releases/latest",
+            "https://github.com/0xpraet0rian/ARchVEctor\"",
+            "https://github.com/0xpraet0rian/ARchVEctor/issues",
             // Which screens it is for.
             "desktop browser",
             "Window &gt; Workspace &gt; Touch",

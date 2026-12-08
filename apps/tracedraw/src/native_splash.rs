@@ -187,17 +187,6 @@ pub fn compose(w: usize, h: usize, phase: f32, icon: Option<&image::RgbaImage>) 
             px[y * w + x] = rgb(mix(top, brand::BOTTOM, ty));
         }
     }
-    // The darker strip with a faint line along its top.
-    let strip = l.strip_y.max(0.0) as usize;
-    for y in strip.min(h)..h {
-        for x in 0..w {
-            let p = &mut px[y * w + x];
-            *p = over(*p, Color32::from_rgb(0x0A, 0x12, 0x22), 225);
-            if y == strip {
-                *p = over(*p, Color32::WHITE, 22);
-            }
-        }
-    }
     // The icon, scaled to its box with the nearest pixel.
     if let Some(img) = icon {
         let (ix, iy, side) = l.icon;
@@ -538,9 +527,12 @@ mod imp {
         let name_h = 46.0 * s * 1.25;
         let tag_h = 17.0 * s * 1.3;
         let mut y = iy + side / 2.0 - (name_h + tag_h) / 2.0;
-        let (first, second) = p.name.split_at(4.min(p.name.len()));
-        let wx = text(name_font, left, y, first, Color32::WHITE);
-        text(name_font, left + wx as f32, y, second, brand::NAME_ACCENT);
+        let n = p.name.len();
+        let (first, rest) = p.name.split_at(4.min(n));
+        let (mid, last) = rest.split_at(2.min(rest.len()));
+        let w1 = text(name_font, left, y, first, brand::IVORY);
+        let w2 = text(name_font, left + w1 as f32, y, mid, brand::NAME_ACCENT);
+        text(name_font, left + (w1 + w2) as f32, y, last, brand::IVORY);
         y += name_h;
         text(tag_font, left + 2.0 * s, y, &p.tagline, brand::TAGLINE);
         let status = crate::i18n::tr(Status::from_code(STATUS.load(Ordering::SeqCst)).key());
@@ -549,7 +541,7 @@ mod imp {
             l.pad,
             l.bar_y - 8.0 * s - 13.0 * s * 1.35,
             &status,
-            brand::TAGLINE,
+            brand::IVORY,
         );
         // The version at the right end of the footer.
         let vw = {

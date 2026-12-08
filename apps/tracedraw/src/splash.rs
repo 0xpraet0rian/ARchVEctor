@@ -305,68 +305,81 @@ fn paint(
         painter.galley(Pos2::new(left + 2.0 * s, y), g, brand::TAGLINE);
     }
 
-    // A darker strip along the bottom for the status, the progress bar
-    // and the footer, over the ends of the curves.
     let bar_y = rect.bottom() - 54.0 * s;
-    let strip = Rect::from_min_max(
-        Pos2::new(rect.left(), bar_y - 40.0 * s),
-        rect.right_bottom(),
-    );
-    painter.rect_filled(
-        strip,
-        CornerRadius::ZERO,
-        Color32::from_rgba_unmultiplied(0x0A, 0x12, 0x22, 225),
-    );
-    painter.hline(
-        strip.x_range(),
-        strip.top(),
-        Stroke::new(1.0, Color32::from_white_alpha(22)),
-    );
 
     // The progress bar with the status above it.
     let track = Rect::from_min_max(
         Pos2::new(rect.left() + pad, bar_y),
         Pos2::new(rect.right() - pad, bar_y + 3.0 * s),
     );
-    painter.rect_filled(track, CornerRadius::same(2), Color32::from_white_alpha(30));
-    let mut fill = track;
-    fill.set_width(track.width() * progress.clamp(0.0, 1.0));
-    painter.rect_filled(fill, CornerRadius::same(2), brand::CURVE);
+    // AV: three segments, each filling in a spectrum colour.
+    let gap = 6.0 * s;
+    let seg_w = (track.width() - 2.0 * gap) / 3.0;
+    let bar = Rect::from_min_size(track.min, Vec2::new(track.width(), 12.0 * s));
+    for k in 0..3 {
+        let seg = Rect::from_min_size(
+            Pos2::new(bar.left() + k as f32 * (seg_w + gap), bar.top()),
+            Vec2::new(seg_w, bar.height()),
+        );
+        painter.rect_stroke(
+            seg,
+            CornerRadius::same(2),
+            Stroke::new(1.0, brand::FOOTNOTE.gamma_multiply_u8(170)),
+            egui::StrokeKind::Inside,
+        );
+        let f = (progress.clamp(0.0, 1.0) * 3.0 - k as f32).clamp(0.0, 1.0);
+        if f > 0.0 {
+            let mut inner = seg.shrink(2.0 * s);
+            inner.set_width(inner.width() * f);
+            let col = brand::SPECTRUM[(k * 2 + (f * 1.9) as usize).min(5)];
+            painter.rect_filled(inner, CornerRadius::same(1), col);
+        }
+    }
+    // The status on the left and, on the same row, the credit and the
+    // version on the right.
+    let row_y = bar_y - 8.0 * s - 16.0 * s;
     if let Some(text) = status {
         let g = painter.layout_no_wrap(
             text.to_string(),
             FontId::proportional(13.0 * s),
-            brand::TAGLINE,
+            brand::IVORY,
         );
-        let h = g.size().y;
-        painter.galley(
-            Pos2::new(track.left(), bar_y - 8.0 * s - h),
-            g,
-            brand::TAGLINE,
-        );
+        painter.galley(Pos2::new(track.left(), row_y), g, brand::IVORY);
     }
 
-    // The footer: copyright on the left, version on the right.
-    let foot_y = rect.bottom() - 34.0 * s;
     let small = FontId::proportional(11.5 * s);
-    if texts {
-        let g = painter.layout_no_wrap(
-            trf(
-                "dialog.about_copyright",
-                &[("name", env!("CARGO_PKG_AUTHORS"))],
-            ),
-            small.clone(),
-            brand::FOOTNOTE,
-        );
-        painter.galley(Pos2::new(track.left(), foot_y), g, brand::FOOTNOTE);
-    }
     let v = painter.layout_no_wrap(
         format!("v{}", env!("CARGO_PKG_VERSION")),
-        small,
+        small.clone(),
         brand::FOOTNOTE,
     );
     let vw = v.size().x;
-    painter.galley(Pos2::new(track.right() - vw, foot_y), v, brand::FOOTNOTE);
+    painter.galley(Pos2::new(track.right() - vw, row_y + 1.0 * s), v, brand::FOOTNOTE);
+    if texts {
+        let g = painter.layout_no_wrap(
+            "Based on TraceDraw (MIT OR Apache-2.0)".to_string(),
+            small.clone(),
+            brand::FOOTNOTE,
+        );
+        let gw = g.size().x;
+        painter.galley(
+            Pos2::new(track.right() - vw - 16.0 * s - gw, row_y + 1.0 * s),
+            g,
+            brand::FOOTNOTE,
+        );
+    }
+    // Powered by Rust, bottom left.
+    let foot_y = rect.bottom() - 34.0 * s;
+    let p = painter.layout_no_wrap("Powered by".to_string(), FontId::proportional(12.0 * s), brand::FOOTNOTE);
+    let pw = p.size().x;
+    painter.galley(Pos2::new(track.left(), foot_y), p, brand::FOOTNOTE);
+    painter.text(
+        Pos2::new(track.left() + pw + 6.0 * s, foot_y - 1.0 * s),
+        egui::Align2::LEFT_TOP,
+        "Rust",
+        crate::theme::bold(13.0 * s),
+        brand::NAME_ACCENT,
+    );
 
     painter.rect_stroke(
         rect.shrink(0.5),
