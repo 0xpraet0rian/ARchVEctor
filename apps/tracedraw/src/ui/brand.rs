@@ -38,6 +38,23 @@ pub fn icon(ctx: &Context) -> Option<TextureHandle> {
     Some(tex)
 }
 
+/// AV: the Rust logo (64 px, orange) for the "Powered by Rust" line.
+pub fn rust_logo(ctx: &Context) -> Option<TextureHandle> {
+    let id = egui::Id::new("brand_rust_logo_texture");
+    if let Some(t) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) {
+        return Some(t);
+    }
+    let bytes = include_bytes!("../../../../archvector/branding/brand/third-party/rust-logo-orange-64.png");
+    let img = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let color = egui::ColorImage::from_rgba_unmultiplied(
+        [img.width() as usize, img.height() as usize],
+        img.as_raw(),
+    );
+    let tex = ctx.load_texture("brand_rust_logo", color, egui::TextureOptions::LINEAR);
+    ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
+    Some(tex)
+}
+
 /// The embedded 128 px icon as an egui image.
 pub(crate) fn icon_image() -> Option<egui::ColorImage> {
     let bytes = include_bytes!("../../../../assets/icon/tracedraw-128.png");

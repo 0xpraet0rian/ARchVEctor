@@ -331,7 +331,7 @@ fn paint(
         if f > 0.0 {
             let mut inner = seg.shrink(2.0 * s);
             inner.set_width(inner.width() * f);
-            let col = brand::SPECTRUM[(k * 2 + (f * 1.9) as usize).min(5)];
+            let col = brand::SPECTRUM[(k * 2 + (f * 1.9) as usize).min(4)];
             painter.rect_filled(inner, CornerRadius::same(1), col);
         }
     }
@@ -373,8 +373,13 @@ fn paint(
     let p = painter.layout_no_wrap("Powered by".to_string(), FontId::proportional(12.0 * s), brand::FOOTNOTE);
     let pw = p.size().x;
     painter.galley(Pos2::new(track.left(), foot_y), p, brand::FOOTNOTE);
+    let logo = Rect::from_min_size(
+        Pos2::new(track.left() + pw + 6.0 * s, foot_y - 3.0 * s),
+        Vec2::splat(20.0 * s),
+    );
+    brand::paint_icon(&painter, brand::rust_logo(ui.ctx()).as_ref(), logo);
     painter.text(
-        Pos2::new(track.left() + pw + 6.0 * s, foot_y - 1.0 * s),
+        Pos2::new(logo.right() + 4.0 * s, foot_y - 1.0 * s),
         egui::Align2::LEFT_TOP,
         "Rust",
         crate::theme::bold(13.0 * s),
