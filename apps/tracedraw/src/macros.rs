@@ -897,6 +897,10 @@ impl App {
             ("Ctrl+Shift+C", "Corel_Tools", "DrawingTools", "CenterObjectsOnPage"),
             ("Alt+Shift+C", "Corel_Tools", "ImageTools", "AutoCropMultiple"),
         ];
+        // The macOS keys keep Alt+Shift+C for Convert to Curves.
+        if crate::shortcuts::mac_keys() {
+            return false;
+        }
         for (keys, project, module, name) in KEYS {
             let Some((mods, key)) = crate::shortcuts::parse(keys) else {
                 continue;
@@ -3145,6 +3149,34 @@ mod tests {
     /// the marks from `ActiveSelectionRange` (CorelDRAW selects what it
     /// makes) and groups them. The marks were drawn around the page's
     /// corner and the object itself was grouped with them.
+    /// AV: the baked-in CorelTools macros compile and run.
+    #[test]
+    fn the_baked_in_coreltools_macros_run() {
+        let project = vp::read_gms(include_bytes!("../../../archvector/res/CorelTools.gms")).unwrap();
+        let mut app = app_with(project);
+        let id = app
+            .new_shape(tracedraw_core::ShapeKind::Rect {
+                rect: tracedraw_core::geometry::Rect::new(0.0, 0.0, 20.0, 10.0),
+                radius: 0.0,
+                corners: None,
+            })
+            .expect("rect");
+        let before = app.doc().find_shape(id).unwrap().bounds().center();
+        app.select(vec![id]);
+        app.run_macro(0, "DrawingTools", "CenterObjectsOnPage");
+        drive(&mut app, crate::files::test_save::finish);
+        let after = app.doc().find_shape(id).unwrap().bounds().center();
+        eprintln!("center: {before:?} -> {after:?}, error={:?}", app.macros.error);
+        assert_ne!(before, after, "the macro moved the object");
+        for (module, name) in [("ImageTools", "AutoCropMultiple")] {
+            app.macros.error = None;
+            app.select(Vec::new());
+            app.run_macro(0, module, name);
+            eprintln!("{name}: status={:?} running={}", app.status, app.macros.run.is_some());
+            app.macros.run = None;
+        }
+    }
+
     #[test]
     fn a_crop_marks_macro_marks_the_corners_of_the_object() {
         let code = "Sub Go()\r\n\

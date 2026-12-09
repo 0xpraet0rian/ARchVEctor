@@ -34630,3 +34630,66 @@ fn ctrl_click_chooses_a_month_table_inside_a_calendar() {
     assert!(app.pick_table_cell(inside, crate::table_tool::CellPick::One));
     assert_eq!(app.table_edit.as_ref().map(|e| e.shape), Some(month));
 }
+
+/// AV: the owner's keys: B picks Bezier, D Parallel Dimension, C Crop.
+#[test]
+fn the_owners_shortcuts_pick_their_tools() {
+    let (ctx, mut app, _id) = setup();
+    app.settings.add_av_shortcuts();
+    frame(&ctx, &mut app, Vec::new(), Modifiers::NONE);
+    let press = |ctx: &egui::Context, app: &mut App, k: egui::Key, mods: Modifiers| {
+        frame(ctx, app, vec![key(k, mods)], mods);
+        frame(ctx, app, vec![key_up(k, mods)], mods);
+    };
+    for (k, tool) in [
+        (egui::Key::B, Tool::Bezier),
+        (egui::Key::D, Tool::ParallelDimension),
+        (egui::Key::C, Tool::Crop),
+    ] {
+        app.set_tool(Tool::Pick);
+        press(&ctx, &mut app, k, Modifiers::NONE);
+        assert_eq!(app.tool, tool, "{k:?}");
+    }
+}
+
+/// AV: Ctrl+Shift+C runs the baked-in CenterObjectsOnPage macro.
+#[test]
+fn the_macro_keys_run_the_baked_in_macros() {
+    let (ctx, mut app, id) = setup();
+    frame(&ctx, &mut app, Vec::new(), Modifiers::NONE);
+    app.macros.loaded = true;
+    app.macros.dir = Some(std::env::temp_dir().join("av-macro-keys"));
+    let project = tracedraw_vba_project::read_gms(include_bytes!("../../../archvector/res/CorelTools.gms")).unwrap();
+    app.macros.install(project, None).unwrap();
+    app.select(vec![id]);
+    let before = app.doc().find_shape(id).unwrap().bounds().center();
+    let mods = Modifiers::COMMAND | Modifiers::CTRL | Modifiers::SHIFT;
+    frame(&ctx, &mut app, vec![key(egui::Key::C, mods)], mods);
+    frame(&ctx, &mut app, vec![key_up(egui::Key::C, mods)], mods);
+    assert!(app.macros.run.is_some() || app.status.contains("macro"), "{:?}", app.status);
+    let t = std::time::Instant::now();
+    while app.macro_tick() && t.elapsed().as_secs() < 20 {}
+    let after = app.doc().find_shape(id).unwrap().bounds().center();
+    assert_ne!(before, after);
+}
+
+/// AV: Ctrl+click again on the selected object goes on to the ones beneath.
+#[test]
+fn ctrl_click_again_digs_to_the_object_beneath() {
+    let (ctx, mut app, [_a, _b, c], _group) = grouped();
+    let top = app
+        .new_shape(ShapeKind::Rect {
+            rect: Rect::new(105.0, 155.0, 125.0, 175.0),
+            radius: 0.0,
+            corners: None,
+        })
+        .expect("rect");
+    app.select(vec![top]);
+    let at = app.view.to_screen(Point::new(119.0, 169.0));
+    click_at(&ctx, &mut app, at, Modifiers::NONE);
+    assert_eq!(app.selection, vec![top]);
+    click_at(&ctx, &mut app, at, Modifiers::CTRL | Modifiers::COMMAND);
+    assert_eq!(app.selection, vec![c]);
+    click_at(&ctx, &mut app, at, Modifiers::CTRL | Modifiers::COMMAND);
+    assert_eq!(app.selection, vec![top]);
+}

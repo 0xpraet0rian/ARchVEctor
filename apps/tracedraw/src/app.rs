@@ -12440,17 +12440,23 @@ impl App {
     /// start with those of the last export of this session, else those
     /// of Options > Global > File Formats (#617).
     pub fn export(&mut self) {
-        self.export_asking(false);
+        self.export_asking(false, false);
+    }
+
+    /// AV: File > Export > Export as PDF: the Export dialogs with PDF
+    /// chosen, as after Ctrl+E and picking PDF.
+    pub fn export_as_pdf(&mut self) {
+        self.export_asking(true, true);
     }
 
     /// File > Export with Options (Ctrl+Shift+E), or Export chosen with
     /// Shift held: [`App::export`] with the options shown whatever "Do
     /// not show this dialog again" says.
     pub fn export_with_options(&mut self) {
-        self.export_asking(true);
+        self.export_asking(true, false);
     }
 
-    fn export_asking(&mut self, show_options: bool) {
+    fn export_asking(&mut self, show_options: bool, pdf: bool) {
         use crate::ui::dialogs::{
             choose_export_file, export_with_file_dialog, Dialog, EXPORT_FILE_FIRST,
         };
@@ -12465,6 +12471,10 @@ impl App {
             .last_export
             .clone()
             .unwrap_or_else(|| self.settings.formats.state());
+        if pdf {
+            // PDF is the second of `EXPORT_FORMATS`.
+            self.recall_export_format(&mut st, 1);
+        }
         st.remember = true;
         st.target = None;
         st.dont_show = self.settings.formats.skip_export_dialog;

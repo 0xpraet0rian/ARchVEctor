@@ -1421,6 +1421,13 @@ impl App {
             return Some(id);
         }
         if ctrl {
+            // AV: a press on the selected object that lies under others
+            // keeps it (Ctrl+click again then digs on).
+            if let [one] = self.selection.as_slice() {
+                if self.hits_at(p, true).contains(one) {
+                    return Some(*one);
+                }
+            }
             self.hit_test_step(p)
         } else {
             chain.first().copied()
@@ -3344,11 +3351,23 @@ impl App {
                 return;
             }
             // Ctrl: one group level further in.
-            let hit = if mods.ctrl {
+            let mut hit = if mods.ctrl {
                 self.hit_test_step(p)
             } else {
                 self.pick_at(p)
             };
+            // AV: Ctrl+click again where the innermost object is selected
+            // goes on to the objects beneath it there, as Alt+click does.
+            if mods.ctrl && !mods.shift {
+                if let [one] = self.selection.as_slice() {
+                    let hits = self.hits_at(p, true);
+                    if let Some(i) = hits.iter().position(|h| h == one) {
+                        if hits.len() > 1 {
+                            hit = Some(hits[(i + 1) % hits.len()]);
+                        }
+                    }
+                }
+            }
             // A plain click on a live fill, away from the group's lines,
             // chooses that fill as an object of its own would be: its
             // group selected, the fill marked, a colour going to it alone

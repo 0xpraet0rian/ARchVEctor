@@ -689,7 +689,7 @@ pub(crate) fn draw_item(app: &mut App, ui: &mut Ui, bar: &str, id: &str) {
             )
             .clicked()
             {
-                app.publish_pdf();
+                app.export_as_pdf();
             }
         }
         "zoom_levels" => {

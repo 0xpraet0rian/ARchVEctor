@@ -3988,7 +3988,7 @@ impl Settings {
     /// as it was for them and for the tests.
     /// Bezier B, Crop C, Parallel Dimension D, Close Ctrl+W: added when
     /// the command has no key of the user's and the key is not taken.
-    fn add_av_shortcuts(&mut self) {
+    pub(crate) fn add_av_shortcuts(&mut self) {
         for (id, keys) in [
             ("bezier", "B"),
             ("crop", "C"),

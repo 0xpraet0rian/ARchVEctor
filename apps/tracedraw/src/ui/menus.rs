@@ -3911,7 +3911,7 @@ fn file_menu(app: &mut App, ui: &mut Ui) {
             }
         });
         if item(ui, "menu.file.publish_to_pdf", "", doc) {
-            app.publish_pdf();
+            app.export_as_pdf();
         }
     });
     // Folders are a desktop thing (#852); greyed with the reason in the
