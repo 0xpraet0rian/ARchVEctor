@@ -339,7 +339,7 @@ fn offer(problem: Problem, path: &Path) -> Option<Offer> {
 /// after looking at it), the version and the system.
 pub fn issue_url(offer: &Offer) -> String {
     let title = match offer.problem {
-        Problem::CrashLast => "TraceDraw closed with an error",
+        Problem::CrashLast => "ARchVEctor closed with an error",
     };
     let file = offer
         .path
@@ -493,7 +493,7 @@ mod tests {
         };
         let url = issue_url(&offer);
         assert!(url.starts_with("https://github.com/0xpraet0rian/ARchVEctor/issues/new?template=bug_report.yml"));
-        assert!(url.contains("&title=TraceDraw%20closed%20with%20an%20error&"));
+        assert!(url.contains("&title=ARchVEctor%20closed%20with%20an%20error&"));
         assert!(url.contains("tool%20Pick%20%26%20more"), "{url}");
         assert!(url.contains(&format!("&version={}", env!("CARGO_PKG_VERSION"))));
         assert!(url.contains("last-crash.log%20is%20attached"));

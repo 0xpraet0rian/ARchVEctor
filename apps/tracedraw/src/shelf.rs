@@ -183,7 +183,7 @@ pub fn shelf_from_bytes(bytes: &[u8]) -> Option<(Vec<ShelfItem>, Vec<String>)> {
     }
     if file.version > VERSION {
         log::warn!(
-            "the shelf was written by a newer TraceDraw (version {}); reading what this one knows",
+            "the shelf was written by a newer ARchVEctor (version {}); reading what this one knows",
             file.version
         );
     }

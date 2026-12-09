@@ -146,7 +146,7 @@ pub fn shapes_from_bytes(bytes: &[u8]) -> Option<Vec<MyShape>> {
     }
     if file.version > VERSION {
         log::warn!(
-            "My shapes was written by a newer TraceDraw (version {}); reading what this one knows",
+            "My shapes was written by a newer ARchVEctor (version {}); reading what this one knows",
             file.version
         );
     }

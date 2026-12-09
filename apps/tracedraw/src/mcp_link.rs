@@ -291,7 +291,7 @@ pub fn forward(info: Option<&LinkInfo>, line: &str) -> Option<String> {
         })
     };
     let Some(info) = info else {
-        return error("no TraceDraw window accepts agents: open TraceDraw and turn on Options > Global > General > Let AI agents on this computer edit the open drawing");
+        return error("no ARchVEctor window accepts agents: open ARchVEctor and turn on Options > Global > General > Let AI agents on this computer edit the open drawing");
     };
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(ANSWER_WAIT + Duration::from_secs(5)))
@@ -313,10 +313,10 @@ pub fn forward(info: Option<&LinkInfo>, line: &str) -> Option<String> {
             match status {
                 200 => Some(body),
                 202 => None,
-                _ => error(&format!("the TraceDraw window answered {status}")),
+                _ => error(&format!("the ARchVEctor window answered {status}")),
             }
         }
-        Err(e) => error(&format!("the TraceDraw window cannot be reached: {e}")),
+        Err(e) => error(&format!("the ARchVEctor window cannot be reached: {e}")),
     }
 }
 

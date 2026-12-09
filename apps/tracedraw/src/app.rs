@@ -11457,7 +11457,7 @@ impl App {
                     crate::opening::OpenedFile::Cdr(..)
                     | crate::opening::OpenedFile::Damaged { .. }
                     | crate::opening::OpenedFile::Pdf(..),
-                ) => Err("the opened file is not a drawing of TraceDraw's own".into()),
+                ) => Err("the opened file is not a drawing of ARchVEctor's own".into()),
                 Err(e) => Err(e),
             }
         } else {

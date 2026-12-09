@@ -774,7 +774,7 @@ pub fn run() -> eframe::Result<()> {
             );
             if !gpu::restart_with(next, &args, true) {
                 let what = format!(
-                    "the window opened with {mode:?} but what it drew came back nearly black, and TraceDraw could not start again with {next:?}"
+                    "the window opened with {mode:?} but what it drew came back nearly black, and ARchVEctor could not start again with {next:?}"
                 );
                 log::error!("{what}");
                 startup_log::no_window(&what);
@@ -783,7 +783,7 @@ pub fn run() -> eframe::Result<()> {
             // Help > Benchmark: with or without the graphics card.
             log::info!("starting again with {next:?} for the benchmark");
             if !gpu::restart_with(next, &args, false) {
-                log::error!("TraceDraw could not start again with {next:?}");
+                log::error!("ARchVEctor could not start again with {next:?}");
             }
         }
         return Ok(());
@@ -1172,7 +1172,7 @@ impl Shell {
             app.leave_session();
         }
         if !gpu::start_again_after_card_lost() {
-            let what = "the graphics card stopped answering and TraceDraw could not start again; drawings with unsaved changes were backed up and are offered at the next start";
+            let what = "the graphics card stopped answering and ARchVEctor could not start again; drawings with unsaved changes were backed up and are offered at the next start";
             log::error!("{what}");
             startup_log::no_window(what);
         }

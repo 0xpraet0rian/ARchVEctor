@@ -157,7 +157,7 @@ mod imp {
             let mut pid = 0;
             GetWindowThreadProcessId(hwnd, &mut pid);
             if pid == std::process::id() {
-                return Err("a window of TraceDraw cannot be docked".into());
+                return Err("a window of ARchVEctor cannot be docked".into());
             }
         }
         let mut p = panel();
@@ -364,7 +364,7 @@ mod tests {
             let r = dock(&mut app, own as i64, "Panel");
             // SAFETY: the window made above.
             unsafe { DestroyWindow(own) };
-            assert_eq!(r, Err("a window of TraceDraw cannot be docked".to_string()));
+            assert_eq!(r, Err("a window of ARchVEctor cannot be docked".to_string()));
             assert_eq!(app.docker_place(DockerTab::External), None);
         }
     }
