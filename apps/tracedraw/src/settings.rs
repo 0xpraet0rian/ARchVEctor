@@ -1818,7 +1818,7 @@ fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 11;
+const UPGRADES: u32 = 12;
 
 fn default_outline_units() -> String {
     "pt".into()
@@ -3922,6 +3922,11 @@ impl Settings {
         if self.upgrades < 11 {
             self.same_view_on_every_page = true;
         }
+        // AV: the owner's keys, kept in the list like any the user sets
+        // (so they can be changed or removed in Options > Commands).
+        if self.upgrades < 12 {
+            self.add_av_shortcuts();
+        }
         self.upgrades = self.upgrades.max(UPGRADES);
         self.migrate_ai();
         migrate_command_keys(&mut self.shortcuts);
@@ -3981,7 +3986,32 @@ impl Settings {
     /// theme and tool icons in colour. Settings already saved keep what
     /// they hold, the light theme included; [`Settings::default`] stays
     /// as it was for them and for the tests.
+    /// Bezier B, Crop C, Parallel Dimension D, Close Ctrl+W: added when
+    /// the command has no key of the user's and the key is not taken.
+    fn add_av_shortcuts(&mut self) {
+        for (id, keys) in [
+            ("bezier", "B"),
+            ("crop", "C"),
+            ("parallel_dimension", "D"),
+            ("menu.file.close", "Ctrl+W"),
+        ] {
+            let used = self
+                .shortcuts
+                .iter()
+                .any(|(i, k)| i == id || crate::shortcuts::same(k, keys));
+            if !used {
+                self.shortcuts.push((id.to_string(), keys.to_string()));
+            }
+        }
+    }
+
     pub fn first_run() -> Settings {
+        let mut s = Settings::first_run_base();
+        s.add_av_shortcuts();
+        s
+    }
+
+    fn first_run_base() -> Settings {
         Settings {
             theme: crate::theme::Theme::Dark.id().to_string(),
             colored_icons: true,
@@ -4976,7 +5006,7 @@ mod tests {
     #[test]
     fn a_shortcut_saved_under_the_old_grammar_key_moves_to_the_new_one() {
         let s = migrated(
-            r#"{"shortcuts": [["menu.text.grammatik", "Ctrl+Shift+G"],
+            r#"{"upgrades": 12, "shortcuts": [["menu.text.grammatik", "Ctrl+Shift+G"],
                 ["menu.file.open", "Ctrl+Shift+O"], ["menu.text.grammar", "F7"]]}"#,
         );
         assert_eq!(
@@ -4988,7 +5018,7 @@ mod tests {
             ]
         );
         // An empty shortcut (a built-in one taken away) moves too.
-        let s = migrated(r#"{"shortcuts": [["menu.text.grammatik", ""]]}"#);
+        let s = migrated(r#"{"upgrades": 12, "shortcuts": [["menu.text.grammatik", ""]]}"#);
         assert_eq!(
             s.shortcuts,
             [("menu.text.grammar".to_string(), String::new())]

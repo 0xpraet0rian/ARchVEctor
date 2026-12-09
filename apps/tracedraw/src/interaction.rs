@@ -6008,6 +6008,10 @@ impl App {
         if ctx.egui_wants_keyboard_input() {
             return;
         }
+        // AV: keys of the baked-in macros.
+        if !dialog_open && self.baked_macro_key(ctx) {
+            return;
+        }
         // An align or distribute key pressed right after a click, both
         // in this frame: the click (Shift+click adding an object) is
         // handled with the drawing, after the keys, so the key would

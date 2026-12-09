@@ -20,6 +20,19 @@ fn main() {
                     m.has_source
                 );
             }
+            for m in &p.modules {
+                for l in m.source.lines() {
+                    let t = l.trim_start();
+                    if t.starts_with("Sub ") || t.starts_with("Public Sub ") || t.starts_with("Function ") || t.starts_with("Public Function ") {
+                        println!("  {}.{}", m.name, t);
+                    }
+                }
+            }
+            if let Ok(name) = std::env::var("DUMP_MODULE") {
+                for m in p.modules.iter().filter(|m| m.name == name) {
+                    println!("{}", m.source);
+                }
+            }
             for f in &p.forms {
                 println!("form {:?}", f.name);
                 fn walk(c: &[tracedraw_vba_project::Control], depth: usize) {

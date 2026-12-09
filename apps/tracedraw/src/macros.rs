@@ -888,6 +888,31 @@ impl App {
     }
 
     /// Start a macro now.
+    /// AV: the keys of the baked-in macros (shortcut, project, module,
+    /// sub): a press runs the macro. Returns whether one ran.
+    pub fn baked_macro_key(&mut self, ctx: &egui::Context) -> bool {
+        const KEYS: [(&str, &str, &str, &str); 4] = [
+            ("Ctrl+M", "JQ_Match_Vectors", "JQ", "Toggle_Match_Vectors"),
+            ("Ctrl+Shift+N", "Corel_Tools", "DrawingTools", "DrawProportionateArrow"),
+            ("Ctrl+Shift+C", "Corel_Tools", "DrawingTools", "CenterObjectsOnPage"),
+            ("Alt+Shift+C", "Corel_Tools", "ImageTools", "AutoCropMultiple"),
+        ];
+        for (keys, project, module, name) in KEYS {
+            let Some((mods, key)) = crate::shortcuts::parse(keys) else {
+                continue;
+            };
+            if ctx.input_mut(|i| i.consume_key(mods, key)) {
+                self.macros.ensure_loaded();
+                let at = self.macros.projects.iter().position(|m| m.project.name == project);
+                if let Some(at) = at {
+                    self.run_macro(at, module, name);
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub fn run_macro(&mut self, project: usize, module: &str, name: &str) {
         if self.macros_desktop_only() {
             return;
