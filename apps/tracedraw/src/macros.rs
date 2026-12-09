@@ -368,8 +368,8 @@ pub fn default_dir() -> Option<PathBuf> {
 const BAKED_MACROS: [(&str, &[u8]); 2] = [
     ("CorelTools.gms", include_bytes!("../../../archvector/res/CorelTools.gms")),
     (
-        "JQ_Match_Vectors.gms",
-        include_bytes!("../../../archvector/res/JQ_Match_Vectors.gms"),
+        "Match_Vectors.gms",
+        include_bytes!("../../../archvector/res/Match_Vectors.gms"),
     ),
 ];
 
@@ -615,7 +615,7 @@ impl MacroState {
         self.add_baked(&dir);
     }
 
-    /// AV: the baked-in macro projects (CorelTools, JQ_Match_Vectors),
+    /// AV: the baked-in macro projects (CorelTools, Match_Vectors),
     /// unless a copy is already kept.
     fn add_baked(&mut self, dir: &std::path::Path) {
         #[cfg(not(test))]
@@ -902,7 +902,7 @@ impl App {
     /// sub): a press runs the macro. Returns whether one ran.
     pub fn baked_macro_key(&mut self, ctx: &egui::Context) -> bool {
         const KEYS: [(&str, &str, &str, &str); 4] = [
-            ("Ctrl+M", "JQ_Match_Vectors", "JQ", "Toggle_Match_Vectors"),
+            ("Ctrl+M", "Match_Vectors", "MatchVectors", "MatchSelection"),
             ("Ctrl+Shift+N", "Corel_Tools", "DrawingTools", "DrawProportionateArrow"),
             ("Ctrl+Shift+C", "Corel_Tools", "DrawingTools", "CenterObjectsOnPage"),
             ("Alt+Shift+C", "Corel_Tools", "ImageTools", "AutoCropMultiple"),
@@ -3184,6 +3184,48 @@ mod tests {
             app.run_macro(0, module, name);
             eprintln!("{name}: status={:?} running={}", app.status, app.macros.run.is_some());
             app.macros.run = None;
+        }
+    }
+
+    /// AV: Match Vectors scales, turns and moves objects so the source
+    /// vector lies on the target.
+    #[test]
+    fn match_vectors_puts_the_source_vector_on_the_target() {
+        let project = vp::read_gms(include_bytes!("../../../archvector/res/Match_Vectors.gms")).unwrap();
+        let setup = "Sub Setup()\n\
+             Dim a As Shape, b As Shape, r As Shape\n\
+             Set a = ActiveLayer.CreateLineSegment(0, 0, 10, 0)\n\
+             a.Name = \"MV Source Vector\"\n\
+             Set b = ActiveLayer.CreateLineSegment(100, 100, 100, 120)\n\
+             b.Name = \"MV Target Vector\"\n\
+             Set r = ActiveLayer.CreateRectangle(0, 5, 10, 0)\n\
+             r.Name = \"obj\"\n\
+             r.CreateSelection\n\
+             End Sub\n";
+        let mut p = project;
+        p.modules.push(vp::Module {
+            name: "Setup".into(),
+            kind: vp::ModuleKind::Standard,
+            source: setup.into(),
+            has_source: true,
+            read_only: false,
+            private: false,
+        });
+        let mut app = app_with(p);
+        app.run_macro(0, "Setup", "Setup");
+        drive(&mut app, crate::files::test_save::finish);
+        assert!(app.macros.error.is_none(), "{:?}", app.macros.error);
+        app.run_macro(0, "MatchVectors", "MatchSelection");
+        drive(&mut app, crate::files::test_save::finish);
+        assert!(app.macros.error.is_none(), "{:?}", app.macros.error);
+        // The rectangle was 10 x 5 at the source's start; now twice as
+        // large (the target is 20 long), turned 90 degrees, starting at
+        // (100, 100): 10 wide (was 5 high x2) and 20 high.
+        let b = app.selection_bounds().expect("selected");
+        // Units of 1/25.4 mm: 90..100 x 100..120 mm.
+        let mm = |v: f64| v * 25.4;
+        for (got, want) in [(b.x0, mm(90.0)), (b.x1, mm(100.0)), (b.y0, mm(100.0)), (b.y1, mm(120.0))] {
+            assert!((got - want).abs() < 0.5, "{b:?}");
         }
     }
 
