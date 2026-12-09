@@ -3985,6 +3985,13 @@ impl Settings {
         Settings {
             theme: crate::theme::Theme::Dark.id().to_string(),
             colored_icons: true,
+            // AV: the archaeology plate palette in a bar at the bottom,
+            // the default palette staying at the right.
+            palette_bars: vec![PaletteBarPrefs {
+                palette: "palette.archaeology".to_string(),
+                dock: crate::ui::bars::Dock::Bottom,
+                ..PaletteBarPrefs::default()
+            }],
             ..Settings::default()
         }
     }

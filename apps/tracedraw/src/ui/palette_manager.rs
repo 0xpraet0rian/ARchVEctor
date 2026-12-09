@@ -640,7 +640,14 @@ fn palette_row(app: &mut App, ui: &mut Ui, i: usize) {
     let p = ui.painter();
     let name_galley = p.layout_no_wrap(name.clone(), crate::theme::bold(12.0), Tokens::text());
     let name_rect = Rect::from_min_size(pos2(left, rect.top() + 5.0), name_galley.size());
-    p.galley_with_override_text_color(name_rect.min, name_galley, Tokens::text());
+    // AV: a long name stops where the bar's buttons start.
+    let name_clip = Rect::from_min_max(
+        pos2(left, rect.top()),
+        pos2((controls - 4.0).max(left), rect.top() + 22.0),
+    );
+    let name_rect = Rect::from_min_size(name_rect.min, name_rect.size().min(name_clip.size()));
+    p.with_clip_rect(name_clip.intersect(p.clip_rect()))
+        .galley_with_override_text_color(name_rect.min, name_galley, Tokens::text());
     if app.palette_locked(i) {
         let r = Rect::from_center_size(
             pos2(name_rect.right() + 9.0, name_rect.center().y),

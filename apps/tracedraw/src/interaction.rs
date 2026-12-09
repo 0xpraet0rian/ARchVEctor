@@ -3184,6 +3184,16 @@ impl App {
             } else {
                 self.press_target(p, mods.ctrl)
             };
+            // AV: a click on a locked object selects nothing and moves
+            // nothing, but the Objects docker shows where it is.
+            self.locked_found = None;
+            if hit.is_none() && !mods.alt && !mods.shift {
+                if let Some(id) = self.locked_at(p) {
+                    self.locked_found = Some(id);
+                    self.open_docker(crate::app::DockerTab::Objects);
+                    self.status = crate::i18n::tr("status.locked_found");
+                }
+            }
             match hit {
                 Some(id) => {
                     // A drag on the chosen drop shadow, away from its

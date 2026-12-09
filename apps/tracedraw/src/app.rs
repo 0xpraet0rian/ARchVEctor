@@ -2273,6 +2273,9 @@ pub struct App {
     /// collapsed (#4640).
     pub objects_seen_layers: std::collections::HashSet<(u64, tracedraw_core::LayerId)>,
     pub objects_open_groups: std::collections::HashSet<ShapeId>,
+    /// AV: a locked object found by a click on it: it stays unselected but
+    /// shows highlighted in the Objects docker.
+    pub locked_found: Option<ShapeId>,
     /// Objects docker: the pages and the Master Page nodes shown closed.
     pub objects_closed_pages: std::collections::HashSet<tracedraw_core::PageId>,
     pub objects_master_closed: bool,
@@ -4221,6 +4224,7 @@ impl App {
             objects_collapsed: Default::default(),
             objects_seen_layers: Default::default(),
             objects_open_groups: Default::default(),
+            locked_found: None,
             settings_written: None,
             settings_saved: None,
             settings_looked: None,

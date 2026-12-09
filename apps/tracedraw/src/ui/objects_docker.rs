@@ -913,9 +913,21 @@ pub(crate) fn note_new_layers(app: &mut App) {
 /// one), then the Master Page.
 pub fn objects(app: &mut App, ui: &mut Ui) {
     note_new_layers(app);
-    let scroll_to = scroll_target(app, ui);
+    let mut scroll_to = scroll_target(app, ui);
     if scroll_to.is_some() {
         reveal_selection(app);
+    }
+    // AV: a locked object found with a click: its groups open, the list
+    // scrolls to it once.
+    let found_seen = egui::Id::new("objects_locked_found_seen");
+    let found = app.locked_found;
+    if ui.data_mut(|d| d.get_temp::<Option<ShapeId>>(found_seen).flatten()) != found {
+        ui.data_mut(|d| d.insert_temp(found_seen, found));
+        if let Some(id) = found {
+            let above = app.doc().ancestors(id);
+            app.objects_open_groups.extend(above);
+            scroll_to = Some(id);
+        }
     }
     let mut act = Actions {
         scroll_to,
@@ -2660,7 +2672,7 @@ fn grid_row(app: &App, ui: &mut Ui, act: &mut Actions) {
 /// The row of `s` at nesting `depth`, then its children when it is an
 /// open group.
 fn object_rows(app: &App, ui: &mut Ui, s: &Shape, depth: usize, act: &mut Actions) {
-    let selected = act.selected.contains(&s.id);
+    let selected = act.selected.contains(&s.id) || app.locked_found == Some(s.id);
     act.row_order.push(s.id);
     let height = (act.thumb_size + 6.0).max(ROW_H);
     // A row scrolled out of sight only takes its place: asking egui
