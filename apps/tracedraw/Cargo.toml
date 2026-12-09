@@ -6,7 +6,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "TraceDraw: an open-source vector illustration editor"
+description = "ARchVEctor: a vector graphics editor (fork of TraceDraw)"
 
 [[bin]]
 name = "tracedraw"

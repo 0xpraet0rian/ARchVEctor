@@ -12,7 +12,7 @@
   <Identity Name="{IDENTITY}" Publisher="{PUBLISHER}" Version="{VERSION}" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>TraceDraw</DisplayName>
+    <DisplayName>ARchVEctor</DisplayName>
     <PublisherDisplayName>{PUBLISHER_NAME}</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -41,7 +41,7 @@
   <Applications>
     <Application Id="TraceDraw" Executable="tracedraw.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="TraceDraw"
+        DisplayName="ARchVEctor"
         Description="Open-source vector editor"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
@@ -51,7 +51,7 @@
       <Extensions>
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="tdraw">
-            <uap:DisplayName>TraceDraw Document</uap:DisplayName>
+            <uap:DisplayName>ARchVEctor Document</uap:DisplayName>
             <uap:SupportedFileTypes>
               <uap:FileType>.arve</uap:FileType>
               <uap:FileType>.tdraw</uap:FileType>
@@ -77,7 +77,7 @@
              process as for the setup's install. -->
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:SurrogateServer DisplayName="TraceDraw thumbnails">
+            <com:SurrogateServer DisplayName="ARchVEctor thumbnails">
               <com:Class Id="6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60" Path="tracedraw_thumbnailer.dll" ThreadingModel="STA" />
               <com:Class Id="3C9B0727-3F4F-4DFB-9993-68CAF8283667" Path="tracedraw_thumbnailer.dll" ThreadingModel="STA" />
             </com:SurrogateServer>
