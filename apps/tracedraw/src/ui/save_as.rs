@@ -33,7 +33,7 @@ const RECENT_DIRS: usize = 6;
 const TYPE_AHEAD_PAUSE: f64 = 1.0;
 
 /// The file types the drawing can be saved as.
-pub const TDRAW: &str = "tdraw";
+pub const TDRAW: &str = "arve";
 pub const CDR: &str = "cdr";
 
 /// The dialog's state.
@@ -289,7 +289,7 @@ impl SaveAsState {
         let clean = files::clean_file_name(&self.name);
         let name = clean.as_str();
         let lower = name.to_ascii_lowercase();
-        let stem = [TDRAW, CDR]
+        let stem = [TDRAW, "tdraw", CDR]
             .iter()
             .find_map(|ext| {
                 lower
@@ -621,7 +621,7 @@ impl App {
     /// set; the system asks before replacing a file.
     fn system_save_as(&mut self) {
         let mut st = SaveAsState::new(self);
-        let tdraw = ("TraceDraw (*.tdraw)", TDRAW);
+        let tdraw = ("ARchVEctor (*.arve)", TDRAW);
         let cdr = ("CorelDRAW (*.cdr)", CDR);
         let (first, second) = if st.cdr { (cdr, tdraw) } else { (tdraw, cdr) };
         let mut d = files::Dialog::new()
@@ -637,7 +637,7 @@ impl App {
                 .and_then(|e| e.to_str())
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            if ext == CDR || ext == TDRAW {
+            if ext == CDR || ext == TDRAW || ext == "tdraw" {
                 st.cdr = ext == CDR;
             }
             if let Some(dir) = path.parent() {
@@ -1648,7 +1648,7 @@ fn fields(ui: &mut Ui, st: &mut SaveAsState) {
                 if cdr {
                     tr("file.cdr_files")
                 } else {
-                    "TraceDraw (*.tdraw)".to_string()
+                    "ARchVEctor (*.arve)".to_string()
                 }
             },
             260.0,
@@ -2034,7 +2034,7 @@ mod tests {
         assert!(texts.iter().any(|t| t == reads), "{texts:?}");
         // The name saved is the typed one.
         let st = state(&mut app);
-        assert_eq!(st.file_name(), format!("{typed}.tdraw"));
+        assert_eq!(st.file_name(), format!("{typed}.arve"));
         assert!(begins_right_to_left(typed));
         assert!(!begins_right_to_left("logo \u{5D0}"));
     }
@@ -2142,7 +2142,7 @@ mod tests {
         let st = state(&mut app);
         st.set_cdr(false);
         st.name = "native.cdr".into();
-        assert_eq!(st.file_name(), "native.tdraw");
+        assert_eq!(st.file_name(), "native.arve");
         assert_eq!(st.tdraw_version, TDRAW_FORMAT_VERSION);
         assert_eq!(tdraw_version_choices()[0], TDRAW_FORMAT_VERSION);
         // Only the packed format is offered (#2849): nothing to choose.
@@ -2158,7 +2158,7 @@ mod tests {
                 tracedraw_core::document::tdraw_text_version(&text),
             )
         };
-        assert_eq!(packed(&dir.join("native.tdraw")), (true, 2));
+        assert_eq!(packed(&dir.join("native.arve")), (true, 2));
         // A plain file of 0.46 opens, and Ctrl+S saves it packed.
         let old = app.doc().to_json_version(0).expect("plain");
         std::fs::write(dir.join("old.tdraw"), old).expect("write");
@@ -2185,21 +2185,21 @@ mod tests {
             st.set_cdr(false);
             // A right-to-left keyboard leaves marks around the name.
             st.name = format!("\u{200F}{name}.tdraw\u{200F}");
-            assert_eq!(st.file_name(), format!("{name}.tdraw"));
+            assert_eq!(st.file_name(), format!("{name}.arve"));
             frame(&ctx, &mut app, true);
             assert!(
                 matches!(app.dialog, Dialog::None),
                 "{name}: {:?}",
                 app.dialog
             );
-            let path = dir.join(format!("{name}.tdraw"));
+            let path = dir.join(format!("{name}.arve"));
             assert!(path.is_file(), "{name} written");
             assert_eq!(app.file.as_deref(), Some(path.as_path()));
             assert_eq!(app.settings.recent_files.first(), Some(&path));
             assert_eq!(app.document_name(), name);
             assert_eq!(app.document_tab_title(app.active_doc), name);
             // The next Save As offers the name again, and Save keeps it.
-            assert_eq!(SaveAsState::new(&app).name, format!("{name}.tdraw"));
+            assert_eq!(SaveAsState::new(&app).name, format!("{name}.arve"));
             app.save(false);
             assert_eq!(app.file.as_deref(), Some(path.as_path()));
             // Opened again under its name.
@@ -2264,7 +2264,7 @@ mod tests {
         let asked = files::test_save::asked();
         assert_eq!(asked.len(), 1);
         let exts: Vec<String> = asked[0].filters().iter().flat_map(|(_, e)| e.clone()).collect();
-        assert_eq!(exts, ["tdraw", "cdr"]);
+        assert_eq!(exts, ["arve", "cdr"]);
         let bytes = std::fs::read(dir.join("poster.cdr")).expect("saved");
         // A CorelDRAW file: its RIFF data, alone or in its zip package.
         let corel = b"application/x-vnd.corel";
@@ -2817,7 +2817,7 @@ mod tests {
             let mut st = st.clone();
             assert!(app.finish_save_as(&mut st));
             app.dialog = Dialog::None;
-            let path = dir.join(format!("{name}.tdraw"));
+            let path = dir.join(format!("{name}.arve"));
             assert_eq!(fonts_in(&path), usize::from(embed), "{name}");
             // The drawing itself carries nothing: the fonts are added to
             // the file alone.
@@ -2925,20 +2925,20 @@ mod tests {
         let st = state(&mut app);
         assert!(st.package && st.packaged());
         let folder = dir.join("Menu");
-        assert_eq!(st.target(), folder.join("Menu.tdraw"));
+        assert_eq!(st.target(), folder.join("Menu.arve"));
         let mut st = st.clone();
         assert!(app.finish_save_as(&mut st));
         app.dialog = Dialog::None;
         assert_eq!(
             app.file.as_deref(),
-            Some(folder.join("Menu.tdraw").as_path())
+            Some(folder.join("Menu.arve").as_path())
         );
         assert!(
             folder.join("Pictures").join("art.png").is_file(),
             "{}",
             app.status
         );
-        let doc = tracedraw_io::load_native(&folder.join("Menu.tdraw")).expect("opens");
+        let doc = tracedraw_io::load_native(&folder.join("Menu.arve")).expect("opens");
         let link = doc
             .find_shape(id)
             .and_then(|s| s.data.iter().find(|(k, _)| k == "bitmap.link").cloned())
@@ -3014,7 +3014,7 @@ mod tests {
         st.selected_only = true;
         let mut st = st.clone();
         assert!(app.finish_save_as(&mut st));
-        let bytes = std::fs::read(dir.join("part.tdraw")).unwrap_or_default();
+        let bytes = std::fs::read(dir.join("part.arve")).unwrap_or_default();
         let saved = tracedraw_core::Document::from_tdraw_bytes(&bytes).expect("a drawing");
         assert_eq!(total(&saved), 1, "only the selection");
         let s = &saved.pages[0].layers.iter().flat_map(|l| &l.shapes).next();

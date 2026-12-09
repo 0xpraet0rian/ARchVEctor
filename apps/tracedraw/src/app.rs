@@ -1051,7 +1051,7 @@ pub struct Pivots {
 
 /// The extensions File > Open reads.
 pub const OPEN_EXTENSIONS: &[&str] = &[
-    "cdr", "cdt", "cdrt", "csl", "cmx", "tdraw", "svg", "svgz", "pdf", "ai", "eps", "ps", "prn",
+    "cdr", "cdt", "cdrt", "csl", "cmx", "arve", "tdraw", "svg", "svgz", "pdf", "ai", "eps", "ps", "prn",
     "dxf", "psd", "psb", "emf", "wmf", "plt", "hpgl", "hgl", "txt", "rtf", "docx", "xlsx", "csv",
     "tsv", "pmd", "pm6", "p65",
 ];
@@ -1064,7 +1064,7 @@ pub const PICTURE_EXTENSIONS: &[&str] = &[
 /// The extensions File > Import reads (besides those of installed script
 /// filters).
 pub const IMPORT_EXTENSIONS: &[&str] = &[
-    "cdr", "cdt", "cdrt", "csl", "cmx", "tdraw", "svg", "svgz", "pdf", "ai", "eps", "ps", "prn",
+    "cdr", "cdt", "cdrt", "csl", "cmx", "arve", "tdraw", "svg", "svgz", "pdf", "ai", "eps", "ps", "prn",
     "dxf", "psd", "psb", "emf", "wmf", "plt", "hpgl", "hgl", "txt", "rtf", "docx", "xlsx", "csv",
     "tsv", "pmd", "pm6", "p65", "png", "jpg", "jpeg", "bmp", "gif", "webp", "tif", "tiff", "jxl",
 ];
@@ -10701,7 +10701,7 @@ impl App {
                 "PageMaker (*.pmd, *.pm6, *.p65)",
                 &crate::pmd_open::EXTENSIONS,
             )
-            .add_filter("TraceDraw (*.tdraw)", &["tdraw"])
+            .add_filter("ARchVEctor (*.arve, *.tdraw)", &["arve", "tdraw"])
     }
 
     /// Open `path`, or show the drawing already open from it (read from
@@ -10840,6 +10840,11 @@ impl App {
         // Every version of a desktop publishing file is read alike (#2822).
         if crate::pmd_open::is_pmd(&ext) {
             return "pmd".into();
+        }
+        // AV: ARchVEctor's own drawings (`.arve`) are TraceDraw's `.tdraw`
+        // format under another name; both are read alike.
+        if ext == "arve" {
+            return "tdraw".into();
         }
         ext
     }
@@ -12861,7 +12866,7 @@ impl App {
                 crate::i18n::tr("file.spreadsheets"),
                 &crate::spreadsheet_import::EXTENSIONS,
             )
-            .add_filter("TraceDraw (*.tdraw)", &["tdraw"])
+            .add_filter("ARchVEctor (*.arve, *.tdraw)", &["arve", "tdraw"])
             .add_filter(crate::i18n::tr("file.cdr_files"), &["cdr", "cdt", "cdrt"])
             .add_filter(crate::i18n::tr("file.symbol_library"), &["csl"])
             .add_filter("CMX (*.cmx)", &["cmx"])

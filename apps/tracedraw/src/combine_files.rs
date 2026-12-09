@@ -12,7 +12,7 @@ use crate::i18n::{tr, trf};
 
 /// The drawings Combine Files reads: TraceDraw's own and the `.cdr`
 /// and `.cmx` formats.
-pub const COMBINE_EXTENSIONS: [&str; 5] = ["tdraw", "cdr", "cdt", "cdrt", "cmx"];
+pub const COMBINE_EXTENSIONS: [&str; 6] = ["arve", "tdraw", "cdr", "cdt", "cdrt", "cmx"];
 
 impl App {
     /// File > Combine Files...: the drawings to add, picked together.
@@ -138,9 +138,9 @@ impl App {
     /// File > Save Pages as Files...: a name for the files, then one
     /// drawing for each page.
     pub fn save_pages_as_files(&mut self) {
-        let name = format!("{}.tdraw", self.doc().title);
+        let name = format!("{}.arve", self.doc().title);
         crate::files::Dialog::new()
-            .add_filter("TraceDraw (*.tdraw)", &["tdraw"])
+            .add_filter("ARchVEctor (*.arve, *.tdraw)", &["arve", "tdraw"])
             .set_file_name(name)
             .save_file(self, |app, path| {
                 app.save_pages_to(&path);
@@ -166,7 +166,7 @@ impl App {
             let mut one = doc.clone();
             one.pages = vec![page.clone()];
             one.title = format!("{stem}-{}", i + 1);
-            let path = dir.join(format!("{stem}-{}.tdraw", i + 1));
+            let path = dir.join(format!("{stem}-{}.arve", i + 1));
             let result = crate::files::write_with(&path, |w| {
                 one.write_tdraw_version(w, tracedraw_core::document::TDRAW_FORMAT_VERSION)
                     .map_err(std::io::Error::other)

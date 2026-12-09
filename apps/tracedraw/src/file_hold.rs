@@ -56,7 +56,7 @@ pub fn hold(_path: &Path) -> Option<Hold> {
 /// them (#5541).
 pub fn held_kind(path: &Path) -> bool {
     path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("tdraw") || e.eq_ignore_ascii_case("tdt"))
+        .is_some_and(|e| e.eq_ignore_ascii_case("arve") || e.eq_ignore_ascii_case("tdraw") || e.eq_ignore_ascii_case("tdt"))
 }
 
 /// A hold for tests on any system: the file open for reading, when it

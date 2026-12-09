@@ -578,7 +578,7 @@ impl App {
         let base = self.link_base();
         let pictures = copy_pictures(&doc, base.as_deref(), folder);
         relink(&mut doc, &pictures.0);
-        let drawing = folder.join(format!("{name}.tdraw"));
+        let drawing = folder.join(format!("{name}.arve"));
         crate::files::write_with(&drawing, |w| {
             doc.write_tdraw_version(w, tracedraw_core::document::TDRAW_FORMAT_VERSION)
                 .map_err(std::io::Error::other)
