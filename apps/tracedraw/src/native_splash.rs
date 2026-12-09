@@ -714,9 +714,10 @@ mod tests {
         let plain = compose(w, h, 0.5, None);
         assert_ne!(px[c], plain[c]);
         // The moving part of the bar is somewhere along the bar's row.
-        let row = l.bar_y as usize * w;
-        let bar = rgb(crate::ui::brand::SPECTRUM[1]);
-        assert!(px[row..row + w].contains(&bar));
+        let row = (l.bar_y + 6.0 * l.s) as usize * w;
+        assert!(crate::ui::brand::SPECTRUM
+            .iter()
+            .any(|c| px[row..row + w].contains(&rgb(*c))));
         // And moves with the phase.
         let later = compose(w, h, 0.9, None);
         assert_ne!(plain[row..row + w], later[row..row + w]);

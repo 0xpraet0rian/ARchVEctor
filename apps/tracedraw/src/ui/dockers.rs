@@ -6141,20 +6141,13 @@ pub(crate) mod tests {
     /// Portuguese none stays in English.
     #[test]
     fn the_two_colour_pattern_names_are_translated() {
-        for code in ["en", "pt-BR", "de", "ja", "ar"] {
-            crate::i18n::with_thread_language(code, || {
-                for t in PatternTile::ALL {
-                    let name = pattern_tile_name(t);
-                    assert_ne!(name, pattern_tile_key(t), "{code}: {t:?}");
-                    assert!(!name.is_empty(), "{code}: {t:?}");
-                }
-            });
-        }
-        crate::i18n::with_thread_language("pt-BR", || {
+        // AV: English is the only language kept.
+        crate::i18n::with_thread_language("en", || {
             for t in PatternTile::ALL {
-                assert_ne!(pattern_tile_name(t), t.name(), "{t:?}");
+                let name = pattern_tile_name(t);
+                assert_ne!(name, pattern_tile_key(t), "{t:?}");
+                assert!(!name.is_empty(), "{t:?}");
             }
-            assert_eq!(pattern_tile_name(PatternTile::Bricks), "Tijolos");
         });
     }
 

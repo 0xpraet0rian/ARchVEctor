@@ -614,7 +614,8 @@ mod tests {
     /// which counts them, and the worker keeps a fetched one.
     #[test]
     fn the_builds_ship_the_languages_the_module_fetches() {
-        assert_eq!(crate::i18n::file_url("de").as_deref(), Some("lang/de.toml"));
+        // AV: English only, so the module fetches no language file.
+        assert_eq!(crate::i18n::file_url("de"), None);
         for (name, text) in [("scripts/web/build.sh", BUILD_SCRIPT), ("build.yml", CI)] {
             let copy = text.find("for f in apps/tracedraw/lang/*.toml");
             let digest = text.find("site/manifest.webmanifest site/lang/*.toml");

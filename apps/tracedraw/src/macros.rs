@@ -365,7 +365,13 @@ pub fn default_dir() -> Option<PathBuf> {
 
 /// AV: the CorelTools macro project shipped with the program.
 #[cfg(not(test))]
-const BAKED_CORELTOOLS: &[u8] = include_bytes!("../../../archvector/res/CorelTools.gms");
+const BAKED_MACROS: [(&str, &[u8]); 2] = [
+    ("CorelTools.gms", include_bytes!("../../../archvector/res/CorelTools.gms")),
+    (
+        "JQ_Match_Vectors.gms",
+        include_bytes!("../../../archvector/res/JQ_Match_Vectors.gms"),
+    ),
+];
 
 /// Read a project from files the user chose: one `.gms` (or any file with
 /// a VBA project inside), or module files (`.bas`, `.cls`, `.frm` with
@@ -602,12 +608,14 @@ impl MacroState {
                 }
             }
         }
-        // AV: the baked-in CorelTools macros, unless a copy is already kept.
+        // AV: the baked-in macro projects (CorelTools, JQ_Match_Vectors),
+        // unless a copy is already kept.
         #[cfg(not(test))]
-        if let Ok(project) = vp::read_gms(BAKED_CORELTOOLS) {
-            if !self.projects.iter().any(|m| m.project.name == project.name) {
-                self.projects
-                    .push(MacroProject::new(dir.join("CorelTools.gms"), project));
+        for (file, bytes) in BAKED_MACROS {
+            if let Ok(project) = vp::read_gms(bytes) {
+                if !self.projects.iter().any(|m| m.project.name == project.name) {
+                    self.projects.push(MacroProject::new(dir.join(file), project));
+                }
             }
         }
     }
