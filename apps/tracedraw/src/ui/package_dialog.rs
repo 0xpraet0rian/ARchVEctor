@@ -67,7 +67,11 @@ impl PackageState {
     /// The name without a `.tdraw` the user may have typed.
     pub fn stem(&self) -> String {
         let n = self.name.trim();
-        n.strip_suffix(".tdraw").unwrap_or(n).trim().to_string()
+        n.strip_suffix(".arve")
+            .or_else(|| n.strip_suffix(".tdraw"))
+            .unwrap_or(n)
+            .trim()
+            .to_string()
     }
 
     /// Write the package; true when it was written (the dialog closes).
@@ -159,7 +163,7 @@ pub fn dialog(app: &mut App, ctx: &Context, st: &mut PackageState, close: &mut b
                 ui.label(tr("dialog.file_name"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut st.name).desired_width(240.0));
-                    ui.label(".tdraw");
+                    ui.label(".arve");
                 });
                 ui.end_row();
             });
@@ -252,7 +256,7 @@ mod tests {
         );
         assert!(matches!(app.dialog, crate::ui::dialogs::Dialog::None));
         let folder = dir.join(&name);
-        assert!(folder.join("Flyer.tdraw").is_file(), "{}", app.status);
+        assert!(folder.join("Flyer.arve").is_file(), "{}", app.status);
         assert!(std::fs::read_dir(&folder)
             .expect("folder")
             .flatten()

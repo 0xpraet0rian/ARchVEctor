@@ -11887,7 +11887,7 @@ impl App {
     }
 
     /// Options > Save > Auto-backup: every few minutes, save each open
-    /// drawing with unsaved changes as `AutoBackup_of_<name>.tdraw` in the
+    /// drawing with unsaved changes as `AutoBackup_of_<name>.arve` in the
     /// auto-backup folder (one not changed since its last backup is not
     /// written again). Called every frame; returns true when it saved.
     pub fn auto_backup_tick(&mut self, now: web_time::Instant) -> bool {
@@ -12348,9 +12348,9 @@ impl App {
             .filter(|&j| j < i && self.backup_stem(j).to_lowercase() == key)
             .count();
         if earlier == 0 {
-            format!("AutoBackup_of_{stem}.tdraw")
+            format!("AutoBackup_of_{stem}.arve")
         } else {
-            format!("AutoBackup_of_{stem} ({}).tdraw", earlier + 1)
+            format!("AutoBackup_of_{stem} ({}).arve", earlier + 1)
         }
     }
 
@@ -12364,6 +12364,7 @@ impl App {
             title
                 .trim_end_matches('*')
                 .trim()
+                .trim_end_matches(".arve")
                 .trim_end_matches(".tdraw")
                 .trim_end_matches(".cdr"),
             true,
@@ -17199,7 +17200,7 @@ mod tests {
         names.sort();
         assert_eq!(
             names,
-            vec!["AutoBackup_of_logo (2).tdraw", "AutoBackup_of_logo.tdraw"]
+            vec!["AutoBackup_of_logo (2).arve", "AutoBackup_of_logo.arve"]
         );
         app.leave_session();
         let found = crate::recovery::find(&dir, now + 1, None);
@@ -17388,10 +17389,10 @@ mod tests {
     fn auto_backups_keep_names_in_every_script() {
         let mut app = App::headless();
         for (file, backup) in [
-            ("שָׁלוֹם.tdraw", "AutoBackup_of_שָׁלוֹם.tdraw"),
-            ("cafe\u{301}.tdraw", "AutoBackup_of_cafe\u{301}.tdraw"),
-            ("文件 1.cdr", "AutoBackup_of_文件 1.tdraw"),
-            ("\u{200F}שלום: א?.tdraw", "AutoBackup_of_שלום_ א_.tdraw"),
+            ("שָׁלוֹם.tdraw", "AutoBackup_of_שָׁלוֹם.arve"),
+            ("cafe\u{301}.tdraw", "AutoBackup_of_cafe\u{301}.arve"),
+            ("文件 1.cdr", "AutoBackup_of_文件 1.arve"),
+            ("\u{200F}שלום: א?.tdraw", "AutoBackup_of_שלום_ א_.arve"),
         ] {
             app.file = Some(std::path::PathBuf::from("/x").join(file));
             assert_eq!(app.backup_name(None), backup);
@@ -17449,7 +17450,7 @@ mod tests {
             .flatten()
             .map(|e| e.file_name().to_string_lossy().to_string())
             .collect();
-        assert_eq!(saved, ["AutoBackup_of_art.tdraw"], "no .part left");
+        assert_eq!(saved, ["AutoBackup_of_art.arve"], "no .part left");
         let back = std::fs::read(dir.join("auto").join(&saved[0])).unwrap();
         assert!(tracedraw_core::Document::from_tdraw_bytes(&back).is_ok());
         let _ = std::fs::remove_dir_all(&dir);

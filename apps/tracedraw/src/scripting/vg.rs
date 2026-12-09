@@ -1196,7 +1196,7 @@ impl HostInner {
                         tracedraw_io::plt::page_to_plt(&tracedraw_io::for_output(doc), idx)
                             .into_bytes()
                     }
-                    "tdraw" => tracedraw_text::fonts()
+                    "tdraw" | "arve" => tracedraw_text::fonts()
                         .with_carried_fonts(doc)
                         .to_json()
                         .map_err(|e| e.to_string())?

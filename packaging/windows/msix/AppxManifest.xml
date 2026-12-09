@@ -53,6 +53,7 @@
           <uap:FileTypeAssociation Name="tdraw">
             <uap:DisplayName>TraceDraw Document</uap:DisplayName>
             <uap:SupportedFileTypes>
+              <uap:FileType>.arve</uap:FileType>
               <uap:FileType>.tdraw</uap:FileType>
             </uap:SupportedFileTypes>
             <!-- Explorer shows a .tdraw file as a picture of its first

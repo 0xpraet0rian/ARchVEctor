@@ -483,7 +483,7 @@ class Document {
   // selectionOnly: the selected objects alone, on a page their size.
   Export(path, format, selectionOnly) { __call('export', {path:path, format:format||'', selection:!!selectionOnly}); }
   // Save As: the drawing (or the selected objects) written to the file,
-  // in the format its name gives (.tdraw, .cdr).
+  // in the format its name gives (.arve, .tdraw, .cdr).
   SaveAs(path, selectionOnly) { this.Export(path, '', selectionOnly); }
   BeginCommandGroup(name) { }
   EndCommandGroup() { }
@@ -2815,7 +2815,7 @@ impl HostInner {
                         .and_then(|e| e.to_str())
                         .map(|e| e.to_ascii_lowercase())
                         .as_deref(),
-                    Some("svg" | "pdf" | "tdraw" | "png")
+                    Some("svg" | "pdf" | "tdraw" | "arve" | "png")
                 ) =>
             {
                 // The other formats, and the selection alone, as macros
@@ -2845,7 +2845,7 @@ impl HostInner {
                 let data = match ext.as_str() {
                     "svg" => tracedraw_io::svg::page_to_svg(&self.doc, idx).into_bytes(),
                     "pdf" => tracedraw_io::pdf::document_to_pdf(&self.doc),
-                    "tdraw" => tracedraw_text::fonts()
+                    "tdraw" | "arve" => tracedraw_text::fonts()
                         .with_carried_fonts(&self.doc)
                         .to_json()
                         .map_err(|e| e.to_string())?

@@ -16,7 +16,7 @@
     {
       "action": "./",
       "accept": {
-        "application/x-tdraw": [".tdraw"],
+        "application/x-tdraw": [".arve", ".tdraw"],
         "application/x-cdr": [".cdr"],
         "image/svg+xml": [".svg"],
         "application/pdf": [".pdf"]

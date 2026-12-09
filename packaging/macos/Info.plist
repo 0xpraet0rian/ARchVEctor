@@ -65,7 +65,7 @@
       <array><string>public.data</string><string>public.content</string></array>
       <key>UTTypeTagSpecification</key>
       <dict>
-        <key>public.filename-extension</key><array><string>tdraw</string></array>
+        <key>public.filename-extension</key><array><string>arve</string><string>tdraw</string></array>
         <key>public.mime-type</key><array><string>application/x-tdraw</string></array>
       </dict>
     </dict>

@@ -195,6 +195,7 @@ Name: "{autodesktop}\TraceDraw"; Filename: "{app}\tracedraw.exe"; Tasks: desktop
 [Registry]
 ; .tdraw file association
 Root: HKA; Subkey: "Software\Classes\.tdraw"; ValueType: string; ValueName: ""; ValueData: "TraceDraw.Document"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.arve"; ValueType: string; ValueName: ""; ValueData: "TraceDraw.Document"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\TraceDraw.Document"; ValueType: string; ValueName: ""; ValueData: "TraceDraw Document"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\TraceDraw.Document\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\tracedraw.exe,0"
 Root: HKA; Subkey: "Software\Classes\TraceDraw.Document\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\tracedraw.exe"" ""%1"""
@@ -205,10 +206,12 @@ Root: HKA; Subkey: "Software\Classes\CLSID\{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A6
 Root: HKA; Subkey: "Software\Classes\CLSID\{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"
 Root: HKA; Subkey: "Software\Classes\CLSID\{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60}"; ValueType: dword; ValueName: "DisableProcessIsolation"; ValueData: "0"
 Root: HKA; Subkey: "Software\Classes\.tdraw\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueName: ""; ValueData: "{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\.arve\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueName: ""; ValueData: "{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\TraceDraw.Document\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueName: ""; ValueData: "{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60}"; Flags: uninsdeletekey
 ; Kept when another program takes .tdraw's default (Open With, a
 ; UserChoice): Explorer reads this key whichever program opens the file.
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tdraw\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueName: ""; ValueData: "{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.arve\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueName: ""; ValueData: "{{6B1E5D3A-2F41-4C8E-9B7A-1D2C3E4F5A60}"; Flags: uninsdeletekey
 ; Thumbnails of .cdr files too (#3239), in the fallback key alone:
 ; Explorer asks the program that owns .cdr first, so one that draws its
 ; own thumbnails keeps doing so.
@@ -228,8 +231,10 @@ Root: HKA; Subkey: "Software\Classes\CLSID\{{3C9B0727-3F4F-4DFB-9993-68CAF828366
 #endif
 Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\PreviewHandlers"; ValueType: string; ValueName: "{{3C9B0727-3F4F-4DFB-9993-68CAF8283667}"; ValueData: "TraceDraw preview"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.tdraw\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3C9B0727-3F4F-4DFB-9993-68CAF8283667}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\.arve\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3C9B0727-3F4F-4DFB-9993-68CAF8283667}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\TraceDraw.Document\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3C9B0727-3F4F-4DFB-9993-68CAF8283667}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tdraw\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3C9B0727-3F4F-4DFB-9993-68CAF8283667}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.arve\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3C9B0727-3F4F-4DFB-9993-68CAF8283667}"; Flags: uninsdeletekey
 ; .cdr files in the fallback key alone, as for their thumbnails.
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.cdr\ShellEx\{{8895b1c6-b41f-4c1c-a562-0d564250836f}"; ValueType: string; ValueName: ""; ValueData: "{{3C9B0727-3F4F-4DFB-9993-68CAF8283667}"; Flags: uninsdeletekey
 ; Explorer's Tags, Authors, Subject, Comments, Copyright and Rating of a
@@ -239,9 +244,13 @@ Root: HKA; Subkey: "Software\Classes\CLSID\{{5AD640E7-E716-4FF3-9671-85DC6BF28EA
 Root: HKA; Subkey: "Software\Classes\CLSID\{{5AD640E7-E716-4FF3-9671-85DC6BF28EA6}\InprocServer32"; ValueType: string; ValueName: ""; ValueData: "{app}\tracedraw_thumbnailer.dll"; Tasks: explorertags
 Root: HKA; Subkey: "Software\Classes\CLSID\{{5AD640E7-E716-4FF3-9671-85DC6BF28EA6}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"; Tasks: explorertags
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\PropertySystem\PropertyHandlers\.tdraw"; ValueType: string; ValueName: ""; ValueData: "{{5AD640E7-E716-4FF3-9671-85DC6BF28EA6}"; Flags: uninsdeletekey; Tasks: explorertags
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\PropertySystem\PropertyHandlers\.arve"; ValueType: string; ValueName: ""; ValueData: "{{5AD640E7-E716-4FF3-9671-85DC6BF28EA6}"; Flags: uninsdeletekey; Tasks: explorertags
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tdraw"; ValueType: string; ValueName: "PreviewDetails"; ValueData: "prop:System.Keywords;System.Author;System.Subject;System.Rating;System.Comment;System.Copyright;System.DateModified;System.Size"; Flags: uninsdeletevalue; Tasks: explorertags
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.arve"; ValueType: string; ValueName: "PreviewDetails"; ValueData: "prop:System.Keywords;System.Author;System.Subject;System.Rating;System.Comment;System.Copyright;System.DateModified;System.Size"; Flags: uninsdeletevalue; Tasks: explorertags
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tdraw"; ValueType: string; ValueName: "FullDetails"; ValueData: "prop:System.PropGroup.Description;System.Subject;System.Rating;System.Keywords;System.Comment;System.PropGroup.Origin;System.Author;System.Copyright;System.PropGroup.FileSystem;System.ItemNameDisplay;System.ItemType;System.ItemFolderPathDisplay;System.Size;System.DateCreated;System.DateModified"; Flags: uninsdeletevalue; Tasks: explorertags
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.arve"; ValueType: string; ValueName: "FullDetails"; ValueData: "prop:System.PropGroup.Description;System.Subject;System.Rating;System.Keywords;System.Comment;System.PropGroup.Origin;System.Author;System.Copyright;System.PropGroup.FileSystem;System.ItemNameDisplay;System.ItemType;System.ItemFolderPathDisplay;System.Size;System.DateCreated;System.DateModified"; Flags: uninsdeletevalue; Tasks: explorertags
 Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.tdraw"; ValueType: string; ValueName: "InfoTip"; ValueData: "prop:System.ItemType;System.Keywords;System.Author;System.Rating;System.Size;System.DateModified"; Flags: uninsdeletevalue; Tasks: explorertags
+Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.arve"; ValueType: string; ValueName: "InfoTip"; ValueData: "prop:System.ItemType;System.Keywords;System.Author;System.Rating;System.Size;System.DateModified"; Flags: uninsdeletevalue; Tasks: explorertags
 ; "Open with TraceDraw" for .cdr, without stealing the default
 Root: HKA; Subkey: "Software\Classes\.cdr\OpenWithProgids"; ValueType: string; ValueName: "TraceDraw.Document"; ValueData: ""; Flags: uninsdeletevalue
 ; "Open with TraceDraw" for pictures, without stealing their default: a

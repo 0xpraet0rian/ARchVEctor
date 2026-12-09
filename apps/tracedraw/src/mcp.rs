@@ -94,7 +94,7 @@ pub fn tool_list() -> Vec<Value> {
     vec![
         tool(
             "open",
-            "Open a file as the current document: .cdr, .tdraw, .svg, .svgz, .pdf, .ai, .eps, .ps, .dxf, .psd, .psb, .emf, .wmf, .plt, .txt, .rtf, .docx, or an image.",
+            "Open a file as the current document: .cdr, .arve, .tdraw, .svg, .svgz, .pdf, .ai, .eps, .ps, .dxf, .psd, .psb, .emf, .wmf, .plt, .txt, .rtf, .docx, or an image.",
             json!({"path": {"type": "string"}}),
             &["path"],
         ),
@@ -106,7 +106,7 @@ pub fn tool_list() -> Vec<Value> {
         ),
         tool(
             "save",
-            "Save the document to a path: .tdraw (native) or .cdr. For .cdr, version picks the file version (7 to 27; default: the version of the .cdr file the document came from, else the one set in the options).",
+            "Save the document to a path: .arve (native; .tdraw is the same format) or .cdr. For .cdr, version picks the file version (7 to 27; default: the version of the .cdr file the document came from, else the one set in the options).",
             json!({"path": {"type": "string"}, "version": {"type": "integer"}}),
             &["path"],
         ),
@@ -521,9 +521,9 @@ mod tests {
             "tools/call",
             json!({"name": "run_script", "arguments": {"source": "ActiveLayer.CreateEllipse(10, 10, 60, 40);"}}),
         );
-        for ext in ["svg", "pdf", "png", "emf", "cdr", "tdraw"] {
+        for ext in ["svg", "pdf", "png", "emf", "cdr", "tdraw", "arve"] {
             let path = dir.join(format!("out.{ext}"));
-            let tool = if ext == "cdr" || ext == "tdraw" {
+            let tool = if ext == "cdr" || ext == "tdraw" || ext == "arve" {
                 "save"
             } else {
                 "export"

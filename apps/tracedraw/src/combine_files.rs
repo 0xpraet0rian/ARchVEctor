@@ -233,7 +233,7 @@ mod tests {
         let written = app.save_pages_to(&d.join("Poster.tdraw"));
         assert_eq!(
             written,
-            vec![d.join("Poster-1.tdraw"), d.join("Poster-2.tdraw")]
+            vec![d.join("Poster-1.arve"), d.join("Poster-2.arve")]
         );
         let mut other = App::headless();
         let one = other.read_drawing(&written[1]).expect("read");

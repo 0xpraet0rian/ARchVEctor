@@ -806,7 +806,7 @@ mod tests {
         assert!(folder.join("Pictures/logo.png").is_file());
         assert!(folder.join("Pictures/logo-2.png").is_file());
         // The copy opens with its links on the copies, relative to it.
-        let bytes = std::fs::read(folder.join("Poster.tdraw")).expect("drawing");
+        let bytes = std::fs::read(folder.join("Poster.arve")).expect("drawing");
         let copy = Document::from_tdraw_bytes(&bytes).expect("reads");
         let mut got = links(&copy);
         got.sort();
@@ -823,7 +823,7 @@ mod tests {
             .expect("pdf")
             .starts_with(b"%PDF"));
         let report = std::fs::read_to_string(&r.report).expect("report");
-        assert!(report.contains("Poster.tdraw") && report.contains("gone.png"));
+        assert!(report.contains("Poster.arve") && report.contains("gone.png"));
         assert!(report.contains("Nowhere Grotesk 9"), "{report}");
         assert!(r
             .missing_fonts
@@ -841,7 +841,7 @@ mod tests {
             .expect("font written");
         // Packaging the package again copies nothing onto itself.
         let mut again = App::headless();
-        again.open_path(folder.join("Poster.tdraw"));
+        again.open_path(folder.join("Poster.arve"));
         let r2 = again
             .package_copy(&folder, "Poster", false)
             .expect("packaged again");
@@ -879,7 +879,7 @@ mod tests {
             .map(|n| n.expect("name").into_owned())
             .collect();
         for needed in [
-            "Poster/Poster.tdraw",
+            "Poster/Poster.arve",
             "Poster/Poster.pdf",
             "Poster/Pictures/logo.png",
             "Poster/Pictures/logo-2.png",
@@ -892,7 +892,7 @@ mod tests {
         // The drawing in the zip links to the pictures beside it.
         let mut bytes = Vec::new();
         std::io::Read::read_to_end(
-            &mut archive.by_name("Poster/Poster.tdraw").expect("drawing"),
+            &mut archive.by_name("Poster/Poster.arve").expect("drawing"),
             &mut bytes,
         )
         .expect("read");
