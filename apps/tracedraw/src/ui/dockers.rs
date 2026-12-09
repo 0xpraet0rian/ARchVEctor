@@ -1287,6 +1287,11 @@ pub(crate) fn tab_icon(tab: DockerTab) -> Option<TabIcon> {
                 .collect();
             p.add(egui::Shape::line(pts, egui::Stroke::new(1.5, Tokens::ACCENT)));
         }),
+        // AV: the program icon.
+        DockerTab::Arve => Some(|p, r| {
+            let icon = crate::ui::brand::icon(p.ctx());
+            crate::ui::brand::paint_icon(p, icon.as_ref(), r.shrink(2.0));
+        }),
         DockerTab::Shelf => Some(|p, r| {
             // An open tray holding a sheet.
             let c = r.center();

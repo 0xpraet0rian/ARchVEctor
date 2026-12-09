@@ -2999,6 +2999,8 @@ impl Workspace {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DockerTab {
+    /// AV: ready-made archaeology resources.
+    Arve,
     Properties,
     Objects,
     Hints,
@@ -3087,7 +3089,8 @@ impl DockerTab {
         DockerTab::PixelHistogram,
     ];
 
-    pub const ALL: [DockerTab; 56] = [
+    pub const ALL: [DockerTab; 57] = [
+        DockerTab::Arve,
         DockerTab::Properties,
         DockerTab::Objects,
         DockerTab::Hints,
@@ -3192,7 +3195,7 @@ impl DockerTab {
             DockerTab::ColorStyles,
             DockerTab::FillGallery,
         ],
-        &[DockerTab::Shelf, DockerTab::Links],
+        &[DockerTab::Arve, DockerTab::Shelf, DockerTab::Links],
         &[
             DockerTab::Undo,
             DockerTab::Hints,
@@ -3273,6 +3276,7 @@ impl DockerTab {
             DockerTab::Mockup => "docker.mockup",
             DockerTab::Shape3d => "docker.shape3d",
             DockerTab::Shelf => "docker.shelf",
+            DockerTab::Arve => "docker.arve",
             DockerTab::Export => "docker.export",
             DockerTab::QuickExport => "docker.quick_export",
             DockerTab::Comments => "docker.comments",

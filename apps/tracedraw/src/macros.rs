@@ -363,6 +363,10 @@ pub fn default_dir() -> Option<PathBuf> {
     crate::settings::config_dir().map(|d| d.join("macros"))
 }
 
+/// AV: the CorelTools macro project shipped with the program.
+#[cfg(not(test))]
+const BAKED_CORELTOOLS: &[u8] = include_bytes!("../../../archvector/res/CorelTools.gms");
+
 /// Read a project from files the user chose: one `.gms` (or any file with
 /// a VBA project inside), or module files (`.bas`, `.cls`, `.frm` with
 /// their `.frx`).
@@ -596,6 +600,14 @@ impl MacroState {
                 if let Ok(project) = vp::read_gms(&bytes) {
                     self.projects.push(MacroProject::new(p, project));
                 }
+            }
+        }
+        // AV: the baked-in CorelTools macros, unless a copy is already kept.
+        #[cfg(not(test))]
+        if let Ok(project) = vp::read_gms(BAKED_CORELTOOLS) {
+            if !self.projects.iter().any(|m| m.project.name == project.name) {
+                self.projects
+                    .push(MacroProject::new(dir.join("CorelTools.gms"), project));
             }
         }
     }

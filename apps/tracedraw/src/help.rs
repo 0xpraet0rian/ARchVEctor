@@ -290,6 +290,7 @@ pub fn docker_topic(t: DockerTab) -> &'static str {
         DockerTab::Mockup => "effects/mockup",
         DockerTab::Shape3d => "effects/revolve-inflate",
         DockerTab::Shelf => "objects/shelf",
+        DockerTab::Arve => "objects/shelf",
         DockerTab::Export => "web-graphics/export-docker",
         DockerTab::QuickExport => "web-graphics/export-docker",
         DockerTab::Comments => "objects/comments",

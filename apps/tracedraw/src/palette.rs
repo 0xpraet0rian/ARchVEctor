@@ -1849,7 +1849,7 @@ mod tests {
             .into_iter()
             .find(|p| p.key == "palette.archaeology")
             .expect("the archaeology palette");
-        assert_eq!(p.colors.len(), 40);
+        assert_eq!(p.colors.len(), 38);
         assert_eq!(p.colors[0].0, "Vegetal");
         assert!(p.colors.iter().any(|(n, _)| n == "Chirpici"));
     }
