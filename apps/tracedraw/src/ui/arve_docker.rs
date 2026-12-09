@@ -16,12 +16,12 @@ const THUMB: f32 = 72.0;
 
 /// (label, file bytes, opens as a page)
 const RESOURCES: [(&str, &[u8], bool); 6] = [
-    ("Prima pagină", include_bytes!("../../../../archvector/res/prima-pagina.arve"), true),
-    ("Legendă", include_bytes!("../../../../archvector/res/legenda.arve"), false),
-    ("Săgeată nord", include_bytes!("../../../../archvector/res/nord.arve"), false),
-    ("Mire teren", include_bytes!("../../../../archvector/res/mire-teren.arve"), false),
-    ("Miră obiect", include_bytes!("../../../../archvector/res/mira-obiect.arve"), false),
-    ("Puncte ax", include_bytes!("../../../../archvector/res/puncte-ax.arve"), false),
+    ("First page", include_bytes!("../../../../archvector/res/prima-pagina.arve"), true),
+    ("Legend", include_bytes!("../../../../archvector/res/legenda.arve"), false),
+    ("North arrow", include_bytes!("../../../../archvector/res/nord.arve"), false),
+    ("Ground scales", include_bytes!("../../../../archvector/res/mire-teren.arve"), false),
+    ("Object scale", include_bytes!("../../../../archvector/res/mira-obiect.arve"), false),
+    ("Axis points", include_bytes!("../../../../archvector/res/puncte-ax.arve"), false),
 ];
 
 /// The objects of a baked drawing as an item (all shapes of its first page).
@@ -71,7 +71,7 @@ fn place(app: &mut App, item: &ShelfItem) {
 }
 
 pub fn arve(app: &mut App, ui: &mut Ui) {
-    ui.label(egui::RichText::new("Click: plasează în mijlocul vederii. Prima pagină se deschide ca desen nou.").small());
+    ui.label(egui::RichText::new("Click: place in the middle of the view. The first page opens as a new drawing.").small());
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
         for (i, (name, bytes, is_page)) in RESOURCES.iter().enumerate() {
@@ -93,7 +93,9 @@ pub fn arve(app: &mut App, ui: &mut Ui) {
             ui.vertical(|ui| {
                 let (rect, resp) = ui.allocate_exact_size(Vec2::splat(THUMB + 8.0), Sense::click());
                 let v = ui.visuals();
-                ui.painter().rect_filled(rect, 4.0, if resp.hovered() { v.widgets.hovered.bg_fill } else { v.extreme_bg_color });
+                let _ = v;
+                // A light card, so dark objects (the object scale) show on any theme.
+                ui.painter().rect_filled(rect, 4.0, if resp.hovered() { egui::Color32::from_gray(255) } else { egui::Color32::from_gray(238) });
                 if let Some(t) = &tex {
                     let s = t.size_vec2();
                     let k = (THUMB / s.x.max(s.y)).min(1.0e6);
@@ -113,4 +115,21 @@ pub fn arve(app: &mut App, ui: &mut Ui) {
             });
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every baked resource reads and shows a picture.
+    #[test]
+    fn every_resource_reads_and_has_a_picture() {
+        for (name, bytes, _) in RESOURCES {
+            let doc = Document::from_tdraw_bytes(bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let item = item_of(name, &doc).unwrap_or_else(|| panic!("{name}: no objects"));
+            let b = item.bounds().unwrap_or_else(|| panic!("{name}: no bounds"));
+            eprintln!("{name}: {} shapes, {:.1} x {:.1}", item.shapes.len(), b.width(), b.height());
+            assert!(thumbnail(&item, 64).is_some(), "{name}: no picture");
+        }
+    }
 }
