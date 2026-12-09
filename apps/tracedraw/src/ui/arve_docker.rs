@@ -73,46 +73,74 @@ fn place(app: &mut App, item: &ShelfItem) {
 pub fn arve(app: &mut App, ui: &mut Ui) {
     ui.label(egui::RichText::new("Click: place in the middle of the view. The first page opens as a new drawing.").small());
     ui.add_space(4.0);
-    ui.horizontal_wrapped(|ui| {
-        for (i, (name, bytes, is_page)) in RESOURCES.iter().enumerate() {
-            let Ok(doc) = Document::from_tdraw_bytes(bytes) else {
-                continue;
-            };
-            let item = item_of(name, &doc);
-            let tex = ui.ctx().data(|d| d.get_temp::<egui::TextureHandle>(egui::Id::new(("arve_thumb", i))));
-            let tex = tex.or_else(|| {
-                let (rgba, w, h) = match &item {
-                    Some(it) => thumbnail(it, THUMB as u32 * 2)?,
-                    None => return None,
-                };
-                let img = egui::ColorImage::from_rgba_premultiplied([w as usize, h as usize], &rgba);
-                let t = ui.ctx().load_texture(format!("arve:{i}"), img, egui::TextureOptions::LINEAR);
-                ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(("arve_thumb", i)), t.clone()));
-                Some(t)
-            });
-            ui.vertical(|ui| {
-                let (rect, resp) = ui.allocate_exact_size(Vec2::splat(THUMB + 8.0), Sense::click());
-                let v = ui.visuals();
-                let _ = v;
-                // A light card, so dark objects (the object scale) show on any theme.
-                ui.painter().rect_filled(rect, 4.0, if resp.hovered() { egui::Color32::from_gray(255) } else { egui::Color32::from_gray(238) });
-                if let Some(t) = &tex {
-                    let s = t.size_vec2();
-                    let k = (THUMB / s.x.max(s.y)).min(1.0e6);
-                    let r = Rect::from_center_size(rect.center(), s * k);
-                    ui.painter().image(t.id(), r, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
-                }
-                ui.add_sized([THUMB + 8.0, 14.0], egui::Label::new(egui::RichText::new(*name).small()).truncate());
-                if resp.clicked() {
-                    if *is_page {
-                        let mut d = doc.clone();
-                        d.title = name.to_string();
-                        app.open_document(d, None);
-                    } else if let Some(it) = &item {
-                        place(app, it);
-                    }
-                }
-            });
+    // Rows of tiles that follow the docker's width.
+    let tile = THUMB + 8.0;
+    let gap = ui.spacing().item_spacing.x;
+    let per_row = (((ui.available_width() + gap) / (tile + gap)).floor() as usize).max(1);
+    for row in RESOURCES.chunks(per_row).enumerate() {
+        let (r, chunk) = row;
+        ui.horizontal(|ui| {
+            for (j, (name, bytes, is_page)) in chunk.iter().enumerate() {
+                let i = r * per_row + j;
+                tile_ui(app, ui, i, name, bytes, *is_page);
+            }
+        });
+    }
+}
+
+fn tile_ui(app: &mut App, ui: &mut Ui, i: usize, name: &str, bytes: &[u8], is_page: bool) {
+    let Ok(doc) = Document::from_tdraw_bytes(bytes) else {
+        return;
+    };
+    let item = item_of(name, &doc);
+    let tex = ui
+        .ctx()
+        .data(|d| d.get_temp::<egui::TextureHandle>(egui::Id::new(("arve_thumb", i))));
+    let tex = tex.or_else(|| {
+        let (rgba, w, h) = thumbnail(item.as_ref()?, THUMB as u32 * 2)?;
+        let img = egui::ColorImage::from_rgba_premultiplied([w as usize, h as usize], &rgba);
+        let t = ui
+            .ctx()
+            .load_texture(format!("arve:{i}"), img, egui::TextureOptions::LINEAR);
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(egui::Id::new(("arve_thumb", i)), t.clone()));
+        Some(t)
+    });
+    ui.vertical(|ui| {
+        let (rect, resp) = ui.allocate_exact_size(Vec2::splat(THUMB + 8.0), Sense::click());
+        // A light card, so dark objects (the object scale) show on any theme.
+        ui.painter().rect_filled(
+            rect,
+            4.0,
+            if resp.hovered() {
+                egui::Color32::from_gray(255)
+            } else {
+                egui::Color32::from_gray(238)
+            },
+        );
+        if let Some(t) = &tex {
+            let s = t.size_vec2();
+            let k = THUMB / s.x.max(s.y);
+            let r = Rect::from_center_size(rect.center(), s * k);
+            ui.painter().image(
+                t.id(),
+                r,
+                Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                egui::Color32::WHITE,
+            );
+        }
+        ui.add_sized(
+            [THUMB + 8.0, 14.0],
+            egui::Label::new(egui::RichText::new(name).small()).truncate(),
+        );
+        if resp.clicked() {
+            if is_page {
+                let mut d = doc.clone();
+                d.title = name.to_string();
+                app.open_document(d, None);
+            } else if let Some(it) = &item {
+                place(app, it);
+            }
         }
     });
 }

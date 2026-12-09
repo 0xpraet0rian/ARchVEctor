@@ -1067,7 +1067,7 @@ impl App {
             }
             _ => return Vec::new(),
         };
-        children
+        let mut hits: Vec<tracedraw_core::Shape> = children
             .iter()
             .rev()
             .filter(|c| c.visible && !c.locked)
@@ -1083,7 +1083,23 @@ impl App {
                     self.shape_hit(c, p, tol)
                 }
             })
-            .collect()
+            .collect();
+        // AV: an empty frame hit only through "treat all objects as
+        // filled" (the border of a legend) comes after the objects really
+        // under the pointer, so Ctrl+click reaches the text inside it.
+        let hollow = |c: &tracedraw_core::Shape| {
+            matches!(c.fill, Fill::None)
+                && matches!(
+                    c.kind,
+                    ShapeKind::Path { closed: true, .. }
+                        | ShapeKind::Rect { .. }
+                        | ShapeKind::Ellipse { .. }
+                        | ShapeKind::Polygon { .. }
+                )
+                && !crate::canvas::path_within(&c.page_path(), p, (tol * 1.5).max(outline_reach(c, c.transform) + tol))
+        };
+        hits.sort_by_key(|c| hollow(c));
+        hits
     }
 
     /// The objects of selection group `n` that are still in the drawing.
