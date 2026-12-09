@@ -13,7 +13,7 @@ fn q(r: Rect, x: f32, y: f32) -> Pos2 {
 /// window badge, a link); disabled rows draw everything in `color`.
 const RED: Color32 = Color32::from_rgb(0xD0, 0x2B, 0x2B);
 const GREEN: Color32 = Color32::from_rgb(0x1E, 0x9E, 0x3C);
-const BLUE: Color32 = Color32::from_rgb(0x1F, 0x6F, 0xC5);
+const BLUE: Color32 = Color32::from_rgb(0xC5, 0x6A, 0x1F);
 
 pub fn draw(painter: &Painter, r: Rect, pic: Pic, color: Color32) {
     let k = r.width() / 16.0;

@@ -152,14 +152,14 @@ pub fn draw(painter: &Painter, r: Rect, pic: Pic) {
 const PAGE: Color32 = Color32::WHITE;
 const INK: Color32 = Color32::from_rgb(0x22, 0x22, 0x22);
 const GHOST: Color32 = Color32::from_rgb(0x9A, 0x9A, 0x9A);
-const ACCENT: Color32 = Color32::from_rgb(0x1E, 0x88, 0xE5);
-const BLUE: Color32 = Color32::from_rgb(0x2F, 0x8F, 0xEA);
+const ACCENT: Color32 = Color32::from_rgb(0xE5, 0x78, 0x1E);
+const BLUE: Color32 = Color32::from_rgb(0xEA, 0x83, 0x2F);
 const RED: Color32 = Color32::from_rgb(0xE8, 0x3E, 0x52);
 const YELLOW: Color32 = Color32::from_rgb(0xF6, 0xC3, 0x44);
 const GREEN: Color32 = Color32::from_rgb(0x3F, 0xAE, 0x74);
-const PURPLE: Color32 = Color32::from_rgb(0x8E, 0x6C, 0xD8);
+const PURPLE: Color32 = Color32::from_rgb(0xD8, 0x9D, 0x6C);
 const ORANGE: Color32 = Color32::from_rgb(0xF2, 0x8C, 0x28);
-const LIGHT: Color32 = Color32::from_rgb(0xDD, 0xEB, 0xF7);
+const LIGHT: Color32 = Color32::from_rgb(0xF7, 0xE9, 0xDD);
 
 /// How a shape is filled.
 #[derive(Clone, Copy)]
@@ -1685,7 +1685,7 @@ fn dabs(k: &K, path: &[P], size: f32, color: Color32) {
 fn painterly_drag(k: &K) {
     let path = subdivide(&scribble(), 2.0);
     let path: Vec<P> = path[..path.len() / 2].to_vec();
-    dabs(k, &path, 7.0, Color32::from_rgb(0x1F, 0x6F, 0xC4));
+    dabs(k, &path, 7.0, Color32::from_rgb(0xC4, 0x69, 0x1F));
     k.tool_cursor(path[path.len() - 1], Tool::PainterlyBrush);
 }
 
@@ -2730,10 +2730,10 @@ fn extrusion(k: &K, vp: P) {
         .map(|&(x, y)| (x + (vp.0 - x) * depth, y + (vp.1 - y) * depth))
         .collect();
     let shades = [
-        Color32::from_rgb(0x5A, 0xA8, 0xF2),
-        Color32::from_rgb(0x1C, 0x5E, 0xA8),
-        Color32::from_rgb(0x16, 0x4C, 0x8A),
-        Color32::from_rgb(0x2A, 0x7B, 0xD4),
+        Color32::from_rgb(0xF2, 0x9E, 0x5A),
+        Color32::from_rgb(0xA8, 0x5B, 0x1C),
+        Color32::from_rgb(0x8A, 0x4A, 0x16),
+        Color32::from_rgb(0xD4, 0x76, 0x2A),
     ];
     // The sides seen from the front: those the vanishing point lies beyond.
     let mid = (65.0, 56.5);

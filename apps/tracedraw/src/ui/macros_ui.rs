@@ -120,7 +120,7 @@ fn paint_icon(ui: &Ui, rect: Rect, style: i32) {
             );
         }
         32 | 64 => {
-            p.circle_filled(c, r, Color32::from_rgb(0x1F, 0x6F, 0xC5));
+            p.circle_filled(c, r, Color32::from_rgb(0xC5, 0x6A, 0x1F));
             p.text(
                 c + Vec2::new(0.0, 0.5),
                 egui::Align2::CENTER_CENTER,
@@ -2009,7 +2009,7 @@ pub fn highlight(text: &str, size: f32) -> egui::text::LayoutJob {
         ..Default::default()
     };
     let plain = Tokens::text();
-    let kw = Color32::from_rgb(0x1E, 0x5A, 0xC8);
+    let kw = Color32::from_rgb(0xC8, 0x6A, 0x1E);
     let comment = Color32::from_rgb(0x2E, 0x8B, 0x3A);
     let string = Color32::from_rgb(0xA3, 0x2A, 0x2A);
     for line in text.split_inclusive('\n') {

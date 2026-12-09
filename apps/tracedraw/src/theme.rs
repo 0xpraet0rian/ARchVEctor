@@ -108,7 +108,7 @@ pub fn link_color() -> Color32 {
             let [r, g, b] = contrast_colors().hot_light;
             Color32::from_rgb(r, g, b)
         }
-        t if t.is_dark() => Color32::from_rgb(0x5C, 0xB2, 0xFF),
+        t if t.is_dark() => Color32::from_rgb(0xFF, 0xA5, 0x5C),
         _ => Tokens::ACCENT,
     }
 }
@@ -356,8 +356,8 @@ const LIGHT: Palette = Palette {
     page_shadow: rgb(0xBFBFBF),
     page_border: rgb(0xAAAAAA),
     ruler_bg: rgb(0xF4F4F4),
-    tool_active: rgb(0xCCE4F7),
-    tool_hover: rgb(0xE5F1FB),
+    tool_active: rgb(0xF7DFCC),
+    tool_hover: rgb(0xFBEFE5),
     icon: rgb(0x2A2A2A),
     button: rgb(0xE1E1E1),
     control_border: rgb(0xADADAD),
@@ -365,18 +365,18 @@ const LIGHT: Palette = Palette {
     field: rgb(0xFFFFFF),
     menu: rgb(0xFFFFFF),
     menu_gutter: rgb(0xF4F4F4),
-    menu_hover: rgb(0xE0F0FF),
-    menu_hover_line: rgb(0x00ADFE),
+    menu_hover: rgb(0xFFEEE0),
+    menu_hover_line: rgb(0xFE7200),
     menu_text_off: rgb(0xC8C8C8),
     title_bar: rgb(0xFFFFFF),
     window_border: rgb(0xB2B2B2),
-    selected_row: rgb(0xCCE8FF),
-    hovered_row: rgb(0xE5F3FF),
-    selected_row_line: rgb(0x99D1FF),
+    selected_row: rgb(0xFFE3CC),
+    hovered_row: rgb(0xFFF1E5),
+    selected_row_line: rgb(0xFFC799),
     control_fill: rgb(0xEAEAEA),
     tab_strip: rgb(0xEAEAEA),
     tab: rgb(0xD8D8D8),
-    tab_active: rgb(0xCEE3FF),
+    tab_active: rgb(0xFFE4CE),
     ruler_tick: rgb(0x8C8C8C),
     ruler_label: rgb(0x767676),
     ruler_marker: rgb(0x0B0B0B),
@@ -394,8 +394,8 @@ const MEDIUM_LIGHT: Palette = Palette {
     page_shadow: rgb(0x9E9E9E),
     page_border: rgb(0x8C8C8C),
     ruler_bg: rgb(0xDCDCDC),
-    tool_active: rgb(0xB5D3EC),
-    tool_hover: rgb(0xCADFF0),
+    tool_active: rgb(0xECCEB5),
+    tool_hover: rgb(0xF0DBCA),
     icon: rgb(0x262626),
     button: rgb(0xCBCBCB),
     control_border: rgb(0x969696),
@@ -403,18 +403,18 @@ const MEDIUM_LIGHT: Palette = Palette {
     field: rgb(0xF2F2F2),
     menu: rgb(0xE4E4E4),
     menu_gutter: rgb(0xD6D6D6),
-    menu_hover: rgb(0xB9D9F2),
-    menu_hover_line: rgb(0x7DB8E6),
+    menu_hover: rgb(0xF2D3B9),
+    menu_hover_line: rgb(0xE6AC7D),
     menu_text_off: rgb(0x8F8F8F),
     title_bar: rgb(0xEDEDED),
     window_border: rgb(0x868686),
-    selected_row: rgb(0xB9D9F2),
-    hovered_row: rgb(0xD0E6F6),
-    selected_row_line: rgb(0x7DB8E6),
+    selected_row: rgb(0xF2D3B9),
+    hovered_row: rgb(0xF6E1D0),
+    selected_row_line: rgb(0xE6AC7D),
     control_fill: rgb(0xD2D2D2),
     tab_strip: rgb(0xD0D0D0),
     tab: rgb(0xC0C0C0),
-    tab_active: rgb(0xB5D3EC),
+    tab_active: rgb(0xECCEB5),
     ruler_tick: rgb(0x707070),
     ruler_label: rgb(0x5A5A5A),
     ruler_marker: rgb(0x0B0B0B),
@@ -432,8 +432,8 @@ const MEDIUM_DARK: Palette = Palette {
     page_shadow: rgb(0x2E2E2E),
     page_border: rgb(0x2A2A2A),
     ruler_bg: rgb(0x535353),
-    tool_active: rgb(0x2C5A80),
-    tool_hover: rgb(0x3A566C),
+    tool_active: rgb(0x80522C),
+    tool_hover: rgb(0x6C503A),
     icon: rgb(0xE4E4E4),
     button: rgb(0x656565),
     control_border: rgb(0x7E7E7E),
@@ -441,18 +441,18 @@ const MEDIUM_DARK: Palette = Palette {
     field: rgb(0x3F3F3F),
     menu: rgb(0x4B4B4B),
     menu_gutter: rgb(0x444444),
-    menu_hover: rgb(0x2C5A80),
-    menu_hover_line: rgb(0x3E78A8),
+    menu_hover: rgb(0x80522C),
+    menu_hover_line: rgb(0xA86E3E),
     menu_text_off: rgb(0x8A8A8A),
     title_bar: rgb(0x474747),
     window_border: rgb(0x2E2E2E),
-    selected_row: rgb(0x2C5A80),
-    hovered_row: rgb(0x3A566C),
-    selected_row_line: rgb(0x3E78A8),
+    selected_row: rgb(0x80522C),
+    hovered_row: rgb(0x6C503A),
+    selected_row_line: rgb(0xA86E3E),
     control_fill: rgb(0x5E5E5E),
     tab_strip: rgb(0x4A4A4A),
     tab: rgb(0x5C5C5C),
-    tab_active: rgb(0x2C5A80),
+    tab_active: rgb(0x80522C),
     ruler_tick: rgb(0xA8A8A8),
     ruler_label: rgb(0xC0C0C0),
     ruler_marker: rgb(0xF0F0F0),
@@ -470,7 +470,7 @@ const DARK: Palette = Palette {
     page_shadow: rgb(0x1A1A1A),
     page_border: rgb(0x111111),
     ruler_bg: rgb(0x2B2B2B),
-    tool_active: rgb(0x2A5C8A),
+    tool_active: rgb(0x8A552A),
     tool_hover: rgb(0x3A3A3A),
     icon: rgb(0xD8D8D8),
     button: rgb(0x3A3A3A),
@@ -479,18 +479,18 @@ const DARK: Palette = Palette {
     field: rgb(0x1E1E1E),
     menu: rgb(0x2B2B2B),
     menu_gutter: rgb(0x262626),
-    menu_hover: rgb(0x2A5C8A),
-    menu_hover_line: rgb(0x3D7AB8),
+    menu_hover: rgb(0x8A552A),
+    menu_hover_line: rgb(0xB8743D),
     menu_text_off: rgb(0x6A6A6A),
     title_bar: rgb(0x1F1F1F),
     window_border: rgb(0x0F0F0F),
-    selected_row: rgb(0x2A5C8A),
+    selected_row: rgb(0x8A552A),
     hovered_row: rgb(0x353535),
-    selected_row_line: rgb(0x3D7AB8),
+    selected_row_line: rgb(0xB8743D),
     control_fill: rgb(0x333333),
     tab_strip: rgb(0x252525),
     tab: rgb(0x333333),
-    tab_active: rgb(0x2A5C8A),
+    tab_active: rgb(0x8A552A),
     ruler_tick: rgb(0x8A8A8A),
     ruler_label: rgb(0xA8A8A8),
     ruler_marker: rgb(0xF0F0F0),
@@ -571,14 +571,14 @@ tokens!(
 
 impl Tokens {
     /// Accents, the page and the selection stay the same in every theme.
-    pub const ACCENT: Color32 = Color32::from_rgb(0x00, 0x78, 0xD7);
+    pub const ACCENT: Color32 = Color32::from_rgb(0xFF, 0x71, 0x00);
     pub const PAGE: Color32 = Color32::WHITE;
     /// Screen offset of the page shadow, pixels.
     pub const PAGE_SHADOW_OFFSET: egui::Vec2 = egui::vec2(6.0, 4.0);
     pub const HANDLE: Color32 = Color32::from_rgb(0x1E, 0x1E, 0x1E);
-    pub const SELECTION: Color32 = Color32::from_rgb(0x00, 0x78, 0xD7);
+    pub const SELECTION: Color32 = Color32::from_rgb(0xD7, 0x61, 0x00);
     /// The outline that shows where a dragged selection would go.
-    pub const DRAG_OUTLINE: Color32 = Color32::from_rgb(0x1E, 0x64, 0xFF);
+    pub const DRAG_OUTLINE: Color32 = Color32::from_rgb(0xFF, 0x83, 0x1E);
 
     pub const RULER: f32 = 18.0;
 
@@ -648,7 +648,7 @@ fn icon_button_in(t: Theme, hovered: bool, on: bool) -> Option<(Color32, egui::S
     // The frame of a button that is on: the accent, a lighter blue
     // where the accent would not read on a dark panel.
     let on_line = if dark {
-        Color32::from_rgb(0x5C, 0xB2, 0xFF)
+        Color32::from_rgb(0xFF, 0xA5, 0x5C)
     } else {
         Tokens::ACCENT
     };
@@ -822,7 +822,7 @@ pub fn visuals() -> Visuals {
         Tokens::ACCENT
     };
     v.hyperlink_color = if theme().is_dark() {
-        Color32::from_rgb(0x5C, 0xB2, 0xFF)
+        Color32::from_rgb(0xFF, 0xA5, 0x5C)
     } else {
         Tokens::ACCENT
     };

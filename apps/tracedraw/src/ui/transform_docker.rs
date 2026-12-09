@@ -675,8 +675,8 @@ fn direction_pic(ui: &mut Ui) {
     let p = ui.painter();
     let c = r.center();
     let inner = Rect::from_center_size(c, Vec2::splat(28.0));
-    p.rect_filled(inner, 0.0, Color32::from_rgb(0xB8, 0xB4, 0xE0));
-    let grid = Stroke::new(1.0, Color32::from_rgb(0x8C, 0x86, 0xC8));
+    p.rect_filled(inner, 0.0, Color32::from_rgb(0xE0, 0xC8, 0xB4));
+    let grid = Stroke::new(1.0, Color32::from_rgb(0xC8, 0xA4, 0x86));
     for k in 1..4 {
         let t = k as f32 * 7.0;
         p.line_segment(

@@ -21,7 +21,7 @@ pub const FIELD_H: f32 = 28.0;
 pub const ROW_PITCH: f32 = 33.0;
 /// The close button's width.
 const CLOSE_W: f32 = 46.0;
-pub const FIELD_FOCUS: Color32 = Color32::from_rgb(0x00, 0xAD, 0xFE);
+pub const FIELD_FOCUS: Color32 = Color32::from_rgb(0xFE, 0x72, 0x00);
 /// The close button turns red under the pointer.
 const CLOSE_HOVER: Color32 = Color32::from_rgb(0xE8, 0x11, 0x23);
 const TITLE_FONT: f32 = 13.0;
@@ -834,11 +834,11 @@ pub(crate) fn paint_message_icon(ui: &Ui, rect: Rect, icon: MessageIcon) {
             return;
         }
     };
-    p.circle_filled(c, r, Color32::from_rgb(0x1F, 0x6F, 0xC5));
+    p.circle_filled(c, r, Color32::from_rgb(0xC5, 0x6A, 0x1F));
     p.circle_stroke(
         c,
         r - 0.5,
-        Stroke::new(1.0, Color32::from_rgb(0x14, 0x52, 0x96)),
+        Stroke::new(1.0, Color32::from_rgb(0x96, 0x4E, 0x14)),
     );
     p.text(
         c + Vec2::new(0.0, 0.5),

@@ -140,6 +140,40 @@ fn over(under: u32, top: Color32, alpha: u8) -> u32 {
     rgb(mix(u, top, f32::from(alpha) / 255.0))
 }
 
+/// A soft round dot of radius `r` at (`cx`, `cy`).
+fn stamp(px: &mut [u32], w: usize, h: usize, cx: f32, cy: f32, r: f32, c: Color32, alpha: u8) {
+    let (x0, x1) = ((cx - r - 1.0).floor().max(0.0) as usize, ((cx + r + 1.0).ceil() as usize).min(w));
+    let (y0, y1) = ((cy - r - 1.0).floor().max(0.0) as usize, ((cy + r + 1.0).ceil() as usize).min(h));
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
+            let cover = (r + 0.5 - d).clamp(0.0, 1.0);
+            if cover > 0.0 {
+                let p = &mut px[y * w + x];
+                *p = over(*p, c, (f32::from(alpha) * cover) as u8);
+            }
+        }
+    }
+}
+
+/// A cubic Bezier drawn as a line `width` pixels thick.
+fn bezier(px: &mut [u32], w: usize, h: usize, p: &[egui::Pos2; 4], width: f32, c: Color32, alpha: u8) {
+    for i in 0..=400 {
+        let q = crate::ui::brand::cubic_point(p, i as f32 / 400.0);
+        stamp(px, w, h, q.x, q.y, width / 2.0, c, alpha);
+    }
+}
+
+/// The 64 px Rust logo (orange), decoded once.
+fn rust_logo() -> Option<&'static image::RgbaImage> {
+    static LOGO: std::sync::OnceLock<Option<image::RgbaImage>> = std::sync::OnceLock::new();
+    LOGO.get_or_init(|| {
+        let bytes = include_bytes!("../../../archvector/branding/brand/third-party/rust-logo-orange-64.png");
+        image::load_from_memory(bytes).ok().map(|i| i.to_rgba8())
+    })
+    .as_ref()
+}
+
 /// Where the parts of the splash go, in pixels, for a splash `w` by `h`
 /// pixels drawn at `s` pixels per point (the layout of `splash.rs`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -187,6 +221,41 @@ pub fn compose(w: usize, h: usize, phase: f32, icon: Option<&image::RgbaImage>) 
             px[y * w + x] = rgb(mix(top, brand::BOTTOM, ty));
         }
     }
+    // AV: the faint curves with two selected nodes (as in splash.rs).
+    {
+        use crate::ui::brand as b;
+        let at = |x: f32, y: f32| egui::Pos2::new(x * w as f32, y * h as f32);
+        let echoes = [
+            ([at(0.68, 1.08), at(0.79, 0.30), at(0.92, 1.15), at(1.03, 0.48)], 60u8),
+            ([at(0.54, -0.08), at(0.70, 0.62), at(0.83, -0.25), at(1.03, -0.02)], 40u8),
+        ];
+        for (pts, a) in echoes {
+            bezier(&mut px, w, h, &pts, 1.2 * 1.35 * l.s, b::CURVE, a);
+        }
+        let main = [at(0.60, 1.08), at(0.73, 0.02), at(0.86, 1.12), at(1.03, 0.18)];
+        bezier(&mut px, w, h, &main, 2.0 * 1.35 * l.s, b::CURVE, 190);
+        for t in [0.24f32, 0.62] {
+            let c = b::cubic_point(&main, t);
+            let dir = b::cubic_tangent(&main, t).normalized() * 30.0 * 1.35 * l.s;
+            for k in 0..=30 {
+                let q = c + dir * (k as f32 / 30.0);
+                let q2 = c - dir * (k as f32 / 30.0);
+                stamp(&mut px, w, h, q.x, q.y, 0.5, Color32::WHITE, 110);
+                stamp(&mut px, w, h, q2.x, q2.y, 0.5, Color32::WHITE, 110);
+            }
+            for e in [c - dir, c + dir] {
+                stamp(&mut px, w, h, e.x, e.y, 3.0 * 1.35 * l.s, Color32::WHITE, 255);
+                stamp(&mut px, w, h, e.x, e.y, 2.0 * 1.35 * l.s, b::CURVE, 255);
+            }
+            let half = 4.0 * 1.35 * l.s;
+            for y in ((c.y - half) as usize)..=((c.y + half) as usize).min(h - 1) {
+                for x in ((c.x - half) as usize)..=((c.x + half) as usize).min(w - 1) {
+                    let edge = (x as f32 - c.x).abs() > half - 1.3 || (y as f32 - c.y).abs() > half - 1.3;
+                    px[y * w + x] = rgb(if edge { Color32::WHITE } else { b::TOP_RIGHT });
+                }
+            }
+        }
+    }
     // The icon, scaled to its box with the nearest pixel.
     if let Some(img) = icon {
         let (ix, iy, side) = l.icon;
@@ -208,20 +277,67 @@ pub fn compose(w: usize, h: usize, phase: f32, icon: Option<&image::RgbaImage>) 
             }
         }
     }
-    // The bar: a faint track and a moving part that says it is busy.
-    let (x0, x1) = (l.pad, w as f32 - l.pad);
-    let bar_h = (3.0 * l.s).round().max(1.0) as usize;
-    let part = (x1 - x0) * 0.28;
-    let start = x0 - part + (x1 - x0 + part) * phase.rem_euclid(1.0);
-    for y in (l.bar_y.max(0.0) as usize)..(l.bar_y.max(0.0) as usize + bar_h).min(h) {
-        for x in (x0.max(0.0) as usize)..(x1.max(0.0) as usize).min(w) {
-            let xf = x as f32;
-            let p = &mut px[y * w + x];
-            *p = if xf >= start && xf < start + part {
-                rgb(brand::CURVE)
-            } else {
-                over(*p, Color32::WHITE, 30)
-            };
+    // AV: the bar in three segments filling in spectrum colours, looping
+    // with `phase`; the last segment stays orange.
+    {
+        let (x0, x1) = (l.pad, w as f32 - l.pad);
+        let (gap, seg_h) = (6.0 * l.s, (12.0 * l.s).round().max(3.0));
+        let seg_w = ((x1 - x0) - 2.0 * gap) / 3.0;
+        let top = l.bar_y.max(0.0);
+        let inset = (2.0 * l.s).round().max(1.0);
+        let prog = phase.rem_euclid(1.0);
+        for k in 0..3 {
+            let sx = x0 + k as f32 * (seg_w + gap);
+            let f = (prog * 3.0 - k as f32).clamp(0.0, 1.0);
+            let col = brand::SPECTRUM[(k * 2 + (f * 1.9) as usize).min(4)];
+            for y in (top as usize)..((top + seg_h) as usize).min(h) {
+                for x in (sx as usize)..((sx + seg_w) as usize).min(w) {
+                    let (dx, dy) = (x as f32 - sx, y as f32 - top);
+                    let edge = dx < 1.0 || dy < 1.0 || dx > seg_w - 2.0 || dy > seg_h - 2.0;
+                    let p = &mut px[y * w + x];
+                    if edge {
+                        *p = over(*p, brand::FOOTNOTE, 170);
+                    } else if f > 0.0
+                        && dx >= inset
+                        && dy >= inset
+                        && dy < seg_h - inset
+                        && dx < inset + (seg_w - 2.0 * inset) * f
+                    {
+                        *p = rgb(col);
+                    }
+                }
+            }
+        }
+    }
+    // The Rust logo for "Powered by Rust", averaged down to its box.
+    if let Some(img) = rust_logo() {
+        let side = (20.0 * l.s).round().max(1.0) as usize;
+        let (lx, ly) = ((l.pad + 68.0 * l.s) as usize, (l.foot_y - 3.0 * l.s).max(0.0) as usize);
+        let (iw, ih) = (img.width() as usize, img.height() as usize);
+        for dy in 0..side {
+            for dx in 0..side {
+                let (x, y) = (lx + dx, ly + dy);
+                if x >= w || y >= h {
+                    continue;
+                }
+                let (sx0, sx1) = (dx * iw / side, ((dx + 1) * iw / side).max(dx * iw / side + 1).min(iw));
+                let (sy0, sy1) = (dy * ih / side, ((dy + 1) * ih / side).max(dy * ih / side + 1).min(ih));
+                let (mut r, mut g, mut b, mut a, mut n) = (0u32, 0u32, 0u32, 0u32, 0u32);
+                for sy in sy0..sy1 {
+                    for sx in sx0..sx1 {
+                        let c = img.get_pixel(sx as u32, sy as u32).0;
+                        r += u32::from(c[0]) * u32::from(c[3]);
+                        g += u32::from(c[1]) * u32::from(c[3]);
+                        b += u32::from(c[2]) * u32::from(c[3]);
+                        a += u32::from(c[3]);
+                        n += 1;
+                    }
+                }
+                if a > 0 && n > 0 {
+                    let p = &mut px[y * w + x];
+                    *p = over(*p, Color32::from_rgb((r / a) as u8, (g / a) as u8, (b / a) as u8), (a / n) as u8);
+                }
+            }
         }
     }
     // A thin light border round the window.
@@ -523,6 +639,7 @@ mod imp {
         let tag_font = font(17.0, false);
         let status_font = font(13.0, false);
         let small_font = font(11.5, false);
+        let font_rust = font(13.0, true);
         // The name in two colours over the tagline, centred on the icon.
         let name_h = 46.0 * s * 1.25;
         let tag_h = 17.0 * s * 1.3;
@@ -543,24 +660,28 @@ mod imp {
             &status,
             brand::IVORY,
         );
-        // The version at the right end of the footer.
-        let vw = {
-            let old = SelectObject(mem, small_font);
-            let wt: Vec<u16> = p.version.encode_utf16().collect();
+        // The credit and the version at the right end of the status row.
+        let measure = |f: isize, t: &str| -> f32 {
+            let old = SelectObject(mem, f);
+            let wt: Vec<u16> = t.encode_utf16().collect();
             let mut size = SIZE { cx: 0, cy: 0 };
             GetTextExtentPoint32W(mem, wt.as_ptr(), wt.len() as i32, &mut size);
             SelectObject(mem, old);
             size.cx as f32
         };
-        text(
-            small_font,
-            w as f32 - l.pad - vw,
-            l.foot_y,
-            &p.version,
-            brand::FOOTNOTE,
-        );
+        let row_y = l.bar_y - 8.0 * s - 13.0 * s * 1.35 + 1.0 * s;
+        let vw = measure(small_font, &p.version);
+        text(small_font, w as f32 - l.pad - vw, row_y, &p.version, brand::FOOTNOTE);
+        let credit = "Based on TraceDraw (MIT OR Apache-2.0)";
+        let cw = measure(small_font, credit);
+        text(small_font, w as f32 - l.pad - vw - 16.0 * s - cw, row_y, credit, brand::FOOTNOTE);
+        // Powered by Rust, bottom left (the logo is in the picture).
+        let pb_font = font(12.0, false);
+        text(pb_font, l.pad, l.foot_y, "Powered by", brand::FOOTNOTE);
+        DeleteObject(pb_font);
+        text(font_rust, l.pad + 68.0 * s + 24.0 * s, l.foot_y - 1.0 * s, "Rust", brand::NAME_ACCENT);
         BitBlt(dc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
-        for f in [name_font, tag_font, status_font, small_font] {
+        for f in [name_font, tag_font, status_font, small_font, font_rust] {
             DeleteObject(f);
         }
         SelectObject(mem, old_bmp);
@@ -594,7 +715,7 @@ mod tests {
         assert_ne!(px[c], plain[c]);
         // The moving part of the bar is somewhere along the bar's row.
         let row = l.bar_y as usize * w;
-        let bar = rgb(crate::ui::brand::CURVE);
+        let bar = rgb(crate::ui::brand::SPECTRUM[1]);
         assert!(px[row..row + w].contains(&bar));
         // And moves with the phase.
         let later = compose(w, h, 0.9, None);

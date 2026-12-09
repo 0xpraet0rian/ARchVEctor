@@ -21,8 +21,8 @@ use crate::ui::tips::RichTip;
 use egui::{Color32, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
 
 /// The blue of the boxes in the pictures.
-const BOX: Color32 = Color32::from_rgb(0x4A, 0x90, 0xD9);
-const BOX_EDGE: Color32 = Color32::from_rgb(0x2F, 0x6D, 0xB5);
+const BOX: Color32 = Color32::from_rgb(0xD9, 0x8A, 0x4A);
+const BOX_EDGE: Color32 = Color32::from_rgb(0xB5, 0x6B, 0x2F);
 
 /// A picture on a docker button.
 #[derive(Debug, Clone, Copy, PartialEq)]

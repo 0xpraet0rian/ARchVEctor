@@ -827,7 +827,7 @@ fn style_swatch(p: &egui::Painter, r: egui::Rect, i: usize) {
             p.rect_filled(
                 egui::Rect::from_center_size(c + Vec2::new(s * 0.7, s * 0.2), Vec2::splat(s * 1.4)),
                 0.0,
-                Color32::from_rgb(0x2F, 0xB5, 0xA8),
+                Color32::from_rgb(0xB5, 0x6B, 0x2F),
             );
         }
         7 => {
@@ -839,7 +839,7 @@ fn style_swatch(p: &egui::Painter, r: egui::Rect, i: usize) {
             );
         }
         8 => {
-            p.rect_filled(r, 0.0, Color32::from_rgb(0x4F, 0xC3, 0xF7));
+            p.rect_filled(r, 0.0, Color32::from_rgb(0xF7, 0x9B, 0x4F));
             leaf(
                 Color32::from_rgb(0xFF, 0xC1, 0x07),
                 egui::Stroke::new(2.5, Color32::BLACK),
@@ -850,9 +850,9 @@ fn style_swatch(p: &egui::Painter, r: egui::Rect, i: usize) {
             p.circle_stroke(
                 c,
                 s * 1.1,
-                egui::Stroke::new(3.0, Color32::from_rgb(0x26, 0x32, 0x38)),
+                egui::Stroke::new(3.0, Color32::from_rgb(0x38, 0x2E, 0x26)),
             );
-            p.circle_filled(c, s * 0.35, Color32::from_rgb(0x26, 0x32, 0x38));
+            p.circle_filled(c, s * 0.35, Color32::from_rgb(0x38, 0x2E, 0x26));
         }
         // Hand drawn: a wobbly pencil line.
         10 => {
@@ -899,7 +899,7 @@ fn style_swatch(p: &egui::Painter, r: egui::Rect, i: usize) {
                 );
             }
             leaf(
-                Color32::from_rgb(0x00, 0xC8, 0xFF),
+                Color32::from_rgb(0xFF, 0x73, 0x00),
                 egui::Stroke::new(2.0, Color32::BLACK),
             );
         }

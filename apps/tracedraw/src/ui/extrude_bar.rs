@@ -488,7 +488,7 @@ fn page_picture(p: &Painter, r: egui::Rect, page: usize, ink: Color32) {
         3 => {
             for (i, col) in [
                 Color32::from_rgb(0xE0, 0x40, 0x30),
-                Color32::from_rgb(0x30, 0x90, 0xE0),
+                Color32::from_rgb(0xE0, 0x7F, 0x30),
                 Color32::from_rgb(0xF0, 0xB0, 0x20),
                 Color32::from_rgb(0x40, 0xB0, 0x60),
             ]

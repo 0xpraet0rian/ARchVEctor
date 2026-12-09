@@ -7747,7 +7747,7 @@ pub(crate) fn print_layout_fields(app: &App, ui: &mut Ui, st: &mut PrintState) {
                         egui::pos2(o.x + c.trim.x1 as f32 * k, o.y + h - c.trim.y0 as f32 * k),
                     );
                     let fill = if c.page.is_some() {
-                        egui::Color32::from_rgb(0xDD, 0xEB, 0xF7)
+                        egui::Color32::from_rgb(0xF7, 0xE9, 0xDD)
                     } else {
                         crate::theme::Tokens::control_fill()
                     };
@@ -10641,7 +10641,7 @@ fn border_grommet_preview(
             egui::Stroke::new(1.0, egui::Color32::from_gray(0xB4)),
         );
     }
-    let blue = egui::Color32::from_rgb(0x33, 0x33, 0xFF);
+    let blue = egui::Color32::from_rgb(0xFF, 0x8F, 0x33);
     for (a, c) in [
         (inner.left_top(), inner.right_top()),
         (inner.right_top(), inner.right_bottom()),

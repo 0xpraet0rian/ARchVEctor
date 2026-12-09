@@ -1069,7 +1069,7 @@ pub fn draw(painter: &Painter, r: Rect, g: Glyph, color: Color32) {
             for (x, y, c) in [
                 (6.0, 6.0, Color32::from_rgb(0xE0, 0x30, 0x30)),
                 (10.0, 6.0, Color32::from_rgb(0x30, 0xA0, 0x40)),
-                (8.0, 10.0, Color32::from_rgb(0x30, 0x60, 0xE0)),
+                (8.0, 10.0, Color32::from_rgb(0xE0, 0x7F, 0x30)),
             ] {
                 circle(x, y, 4.0, accent(c), Stroke::NONE);
             }

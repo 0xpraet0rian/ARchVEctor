@@ -745,7 +745,7 @@ pub fn drag_overlay(app: &mut App, ctx: &egui::Context, menu_h: f32) {
         egui::Id::new("docker_drag_overlay"),
     ));
     let fill = egui::Color32::from_rgba_unmultiplied(0x1E, 0x78, 0xD7, 46);
-    let edge = egui::Stroke::new(1.5, egui::Color32::from_rgb(0x1E, 0x78, 0xD7));
+    let edge = egui::Stroke::new(1.5, egui::Color32::from_rgb(0xD7, 0x71, 0x1E));
     ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
     // Over a column's tabs: a line between the two tabs it would go
     // between, and the release puts it there, so the tabs of a column
@@ -1081,7 +1081,7 @@ pub(crate) fn tab_icon(tab: DockerTab) -> Option<TabIcon> {
                 ),
                 (
                     egui::vec2(3.2, 2.5),
-                    egui::Color32::from_rgb(0x1F, 0x6F, 0xD0),
+                    egui::Color32::from_rgb(0xD0, 0x6F, 0x1F),
                 ),
             ] {
                 p.circle_filled(c + d, 3.2, col);
@@ -1092,7 +1092,7 @@ pub(crate) fn tab_icon(tab: DockerTab) -> Option<TabIcon> {
             let c = r.center();
             let s = egui::Stroke::new(1.2, Tokens::icon());
             let sw = egui::Rect::from_center_size(c + egui::vec2(-3.5, 0.0), egui::vec2(6.0, 10.0));
-            p.rect_filled(sw, 0.0, egui::Color32::from_rgb(0x1F, 0x6F, 0xD0));
+            p.rect_filled(sw, 0.0, egui::Color32::from_rgb(0xD0, 0x6F, 0x1F));
             for y in [-4.0, 0.0, 4.0] {
                 p.line_segment([c + egui::vec2(1.5, y), c + egui::vec2(7.0, y)], s);
             }
@@ -1104,7 +1104,7 @@ pub(crate) fn tab_icon(tab: DockerTab) -> Option<TabIcon> {
         DockerTab::FillGallery => Some(|p, r| {
             let c = r.center();
             let back = egui::Rect::from_center_size(c + egui::vec2(-2.5, -2.5), egui::vec2(10.0, 10.0));
-            p.rect_filled(back, 1.0, egui::Color32::from_rgb(0x1F, 0x6F, 0xD0));
+            p.rect_filled(back, 1.0, egui::Color32::from_rgb(0xD0, 0x6F, 0x1F));
             let front = egui::Rect::from_center_size(c + egui::vec2(2.5, 2.5), egui::vec2(10.0, 10.0));
             let mut mesh = egui::Mesh::default();
             let (a, b) = (
@@ -1132,7 +1132,7 @@ pub(crate) fn tab_icon(tab: DockerTab) -> Option<TabIcon> {
                 egui::Color32::from_rgb(0xD0, 0x2B, 0x2B),
                 egui::Color32::from_rgb(0xE8, 0xA3, 0x17),
                 egui::Color32::from_rgb(0x1E, 0x9E, 0x3C),
-                egui::Color32::from_rgb(0x1F, 0x6F, 0xD0),
+                egui::Color32::from_rgb(0xD0, 0x6F, 0x1F),
             ];
             for (k, col) in cols.into_iter().enumerate() {
                 let o = egui::vec2(
@@ -1252,8 +1252,8 @@ pub(crate) fn tab_icon(tab: DockerTab) -> Option<TabIcon> {
         DockerTab::PaletteGenerator => Some(|p, r| {
             let c = r.center();
             let cols = [
-                egui::Color32::from_rgb(0x26, 0x46, 0x53),
-                egui::Color32::from_rgb(0x2A, 0x9D, 0x8F),
+                egui::Color32::from_rgb(0x53, 0x3A, 0x26),
+                egui::Color32::from_rgb(0x9D, 0x5E, 0x2A),
                 egui::Color32::from_rgb(0xE9, 0xC4, 0x6A),
                 egui::Color32::from_rgb(0xF4, 0xA2, 0x61),
                 egui::Color32::from_rgb(0xE7, 0x6F, 0x51),

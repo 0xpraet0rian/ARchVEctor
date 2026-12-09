@@ -52,7 +52,7 @@ fn banner(ui: &mut Ui, icon: Option<&TextureHandle>) {
     let version = painter.layout_no_wrap(
         format!("{} {}", tr("dialog.version"), env!("CARGO_PKG_VERSION")),
         FontId::proportional(11.5),
-        Color32::from_rgb(0xE4, 0xEC, 0xF8),
+        Color32::from_rgb(0xF8, 0xED, 0xE4),
     );
     let chip = version.size() + Vec2::new(16.0, 6.0);
     let block_h = name.size().y + 2.0 + tagline.size().y + 10.0 + chip.y;

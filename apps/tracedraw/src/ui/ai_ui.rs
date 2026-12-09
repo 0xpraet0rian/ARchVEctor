@@ -54,11 +54,11 @@ pub fn banner(app: &mut App, ui: &mut Ui, need: Need) -> bool {
     let dark = crate::theme::theme().is_dark();
     let (fill, line) = if dark {
         (
-            Color32::from_rgb(0x1C, 0x33, 0x4A),
-            Color32::from_rgb(0x3D, 0x7A, 0xB8),
+            Color32::from_rgb(0x4A, 0x31, 0x1C),
+            Color32::from_rgb(0xB8, 0x74, 0x3D),
         )
     } else {
-        (Color32::from_rgb(0xE8, 0xF2, 0xFC), Tokens::ACCENT)
+        (Color32::from_rgb(0xFC, 0xF1, 0xE8), Tokens::ACCENT)
     };
     egui::Frame::new()
         .fill(fill)

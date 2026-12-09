@@ -42,9 +42,9 @@ const LAYER_OBJECT_DEPTH: usize = 2;
 const BAR_H: f32 = 30.0;
 /// The top sheet of the layer icon: blue for a page's layers, amber for
 /// master layers.
-const LAYER_TOP: Color32 = Color32::from_rgb(0x4A, 0x90, 0xD9);
+const LAYER_TOP: Color32 = Color32::from_rgb(0xD9, 0x8A, 0x4A);
 const MASTER_TOP: Color32 = Color32::from_rgb(0xE0, 0x9A, 0x2E);
-const GUIDE_BLUE: Color32 = Color32::from_rgb(0x1E, 0x6F, 0xD9);
+const GUIDE_BLUE: Color32 = Color32::from_rgb(0xD9, 0x72, 0x1E);
 const PLUS_GREEN: Color32 = Color32::from_rgb(0x1E, 0x9E, 0x3C);
 
 /// What the docker asks for after drawing.
@@ -480,12 +480,12 @@ fn paint_layer_icon(p: &Painter, r: Rect, master: bool) {
         let fill = match (i, master) {
             (2, false) => LAYER_TOP,
             (2, true) => MASTER_TOP,
-            _ => Color32::from_rgb(0xC9, 0xDD, 0xF2),
+            _ => Color32::from_rgb(0xF2, 0xDB, 0xC9),
         };
         p.add(egui::Shape::convex_polygon(
             pts,
             fill,
-            Stroke::new(0.8, Color32::from_rgb(0x2F, 0x6D, 0xB5)),
+            Stroke::new(0.8, Color32::from_rgb(0xB5, 0x6B, 0x2F)),
         ));
     }
 }

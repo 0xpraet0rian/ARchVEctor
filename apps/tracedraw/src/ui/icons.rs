@@ -61,9 +61,9 @@ pub fn tool_color(tool: Tool, plain: Color32) -> Color32 {
 /// The accent of the icons: the brand blue, lighter on dark panels.
 pub fn accent() -> Color32 {
     if crate::theme::theme().is_dark() {
-        Color32::from_rgb(0x5C, 0xAE, 0xFF)
+        Color32::from_rgb(0xFF, 0xA5, 0x5C)
     } else {
-        Color32::from_rgb(0x2F, 0x6F, 0xD0)
+        Color32::from_rgb(0xD0, 0x77, 0x2F)
     }
 }
 

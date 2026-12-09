@@ -1563,7 +1563,7 @@ pub fn draw_b(painter: &Painter, r: Rect, b: B, color: Color32) {
                 Color32::from_rgb(0xE5, 0x39, 0x35),
                 Color32::from_rgb(0xFD, 0xD8, 0x35),
                 Color32::from_rgb(0x43, 0xA0, 0x47),
-                Color32::from_rgb(0x1E, 0x88, 0xE5),
+                Color32::from_rgb(0xE5, 0x78, 0x1E),
             ];
             for (i, c) in cs.iter().enumerate() {
                 let x = 1.5 + (i % 2) as f32 * 6.0;
@@ -1657,7 +1657,7 @@ pub fn draw_b(painter: &Painter, r: Rect, b: B, color: Color32) {
             let col = match c {
                 0 => Color32::from_rgb(0xE5, 0x39, 0x35),
                 1 => Color32::from_rgb(0x43, 0xA0, 0x47),
-                2 => Color32::from_rgb(0x1E, 0x88, 0xE5),
+                2 => Color32::from_rgb(0xE5, 0x78, 0x1E),
                 _ => Color32::from_gray(0xB0),
             };
             if c == 3 {
