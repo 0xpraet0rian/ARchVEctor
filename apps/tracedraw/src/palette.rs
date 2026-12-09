@@ -318,6 +318,16 @@ pub fn builtin_palettes() -> Vec<Palette> {
             builtin: true,
             path: None,
         },
+        // AV: the archaeology plate palette (40 named CMYK colours),
+        // read from the XML kept in archvector/res.
+        Palette {
+            name: "Archaeology plates".into(),
+            key: "palette.archaeology",
+            colors: parse_xml(include_bytes!("../../../archvector/res/palette-planse.xml"))
+                .unwrap_or_default(),
+            builtin: true,
+            path: None,
+        },
         Palette {
             name: "Default RGB".into(),
             key: "palette.default_rgb",
@@ -1830,6 +1840,18 @@ mod tests {
         next.restore_library_palettes_from(&lib);
         assert_eq!(next.palettes.len(), before + 1, "listed once");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// AV: the archaeology plate palette is read from its XML: 40 named colours.
+    #[test]
+    fn the_archaeology_palette_is_built_in() {
+        let p = builtin_palettes()
+            .into_iter()
+            .find(|p| p.key == "palette.archaeology")
+            .expect("the archaeology palette");
+        assert_eq!(p.colors.len(), 40);
+        assert_eq!(p.colors[0].0, "Vegetal");
+        assert!(p.colors.iter().any(|(n, _)| n == "Chirpici"));
     }
 
     #[test]
