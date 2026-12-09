@@ -590,16 +590,20 @@ impl MacroState {
             return;
         }
         let Some(dir) = self.folder() else {
+            self.add_baked(std::path::Path::new(""));
             return;
         };
-        let Ok(rd) = std::fs::read_dir(&dir) else {
-            return;
+        // AV: a settings folder with no macros yet is no reason to skip
+        // the baked-in ones.
+        let paths: Vec<PathBuf> = match std::fs::read_dir(&dir) {
+            Ok(rd) => rd
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gms")))
+                .collect(),
+            Err(_) => Vec::new(),
         };
-        let mut paths: Vec<PathBuf> = rd
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gms")))
-            .collect();
+        let mut paths = paths;
         paths.sort();
         for p in paths {
             if let Ok(bytes) = std::fs::read(&p) {
@@ -608,8 +612,12 @@ impl MacroState {
                 }
             }
         }
-        // AV: the baked-in macro projects (CorelTools, JQ_Match_Vectors),
-        // unless a copy is already kept.
+        self.add_baked(&dir);
+    }
+
+    /// AV: the baked-in macro projects (CorelTools, JQ_Match_Vectors),
+    /// unless a copy is already kept.
+    fn add_baked(&mut self, dir: &std::path::Path) {
         #[cfg(not(test))]
         for (file, bytes) in BAKED_MACROS {
             if let Ok(project) = vp::read_gms(bytes) {
@@ -618,6 +626,8 @@ impl MacroState {
                 }
             }
         }
+        #[cfg(test)]
+        let _ = dir;
     }
 
     /// Keep a copy of `project` in the settings folder and add it. A project
