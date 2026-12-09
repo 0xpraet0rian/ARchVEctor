@@ -1174,7 +1174,7 @@ pub(crate) fn parse_document_kept_data(
             let packages = crate::ole::embedded_packages(ctx.data(c));
             ctx.embedded_packages.extend(packages);
             let drawings = crate::ole::embedded_package_files(ctx.data(c), |label| {
-                label.to_ascii_lowercase().ends_with(".tdraw")
+                { let l = label.to_ascii_lowercase(); l.ends_with(".tdraw") || l.ends_with(".arve") }
             });
             ctx.embedded_package_files.extend(drawings);
             let files = crate::ole::embedded_package_files(ctx.data(c), |_| true);

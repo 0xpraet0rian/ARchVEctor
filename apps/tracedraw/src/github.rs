@@ -406,7 +406,7 @@ impl App {
             f.branch = r.branch.clone();
             f.path = r.path.clone();
         } else if saving && f.path.trim().is_empty() {
-            f.path = format!("{}.tdraw", self.document_title().trim_end_matches('*'));
+            f.path = format!("{}.arve", self.document_title().trim_end_matches('*'));
         }
         if saving {
             f.message = trf(
@@ -592,7 +592,7 @@ impl App {
         match tracedraw_core::Document::from_json(text) {
             Ok(mut doc) => {
                 let name = r.file_name();
-                let stem = name.strip_suffix(".tdraw").unwrap_or(&name).to_string();
+                let stem = name.strip_suffix(".arve").or_else(|| name.strip_suffix(".tdraw")).unwrap_or(&name).to_string();
                 doc.title = match &commit {
                     Some(c) => format!("{stem} @ {}", &c[..c.len().min(7)]),
                     None => stem,

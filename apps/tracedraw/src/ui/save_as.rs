@@ -495,10 +495,15 @@ impl SaveAsState {
     /// first, sorted by the column chosen (#3858).
     pub fn shown(&self) -> Vec<&DirEntry> {
         let ext = format!(".{}", self.extension());
+        let cdr = self.cdr;
         let mut out: Vec<&DirEntry> = self
             .entries
             .iter()
-            .filter(|e| e.is_dir || e.name.to_ascii_lowercase().ends_with(&ext))
+            .filter(|e| {
+                let n = e.name.to_ascii_lowercase();
+                // AV: .tdraw drawings stay visible beside .arve ones.
+                e.is_dir || n.ends_with(&ext) || (!cdr && n.ends_with(".tdraw"))
+            })
             .collect();
         let (by, down) = self.sort;
         let kind = |e: &DirEntry| {
@@ -657,7 +662,10 @@ impl App {
                 app.dialog = crate::ui::dialogs::Dialog::SaveAs(st);
                 return;
             }
-            st.replace = Some(st.target());
+            // AV: a .tdraw name is saved as .arve; that file was not asked about.
+            if st.target() == path {
+                st.replace = Some(st.target());
+            }
             app.finish_save_as(&mut st);
         });
     }
@@ -3021,7 +3029,7 @@ mod tests {
         assert_eq!(s.map(|s| s.id), Some(keep));
         assert_eq!(total(app.doc()), before, "the drawing keeps everything");
         assert_eq!(app.file, None, "the drawing keeps no file of the part");
-        assert!(app.status.contains("part.tdraw"), "{}", app.status);
+        assert!(app.status.contains("part.arve"), "{}", app.status);
         // As .cdr too.
         app.save_as_dialog();
         let st = state(&mut app);

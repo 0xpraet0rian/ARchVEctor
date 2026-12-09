@@ -193,7 +193,7 @@ mod tests {
             Some("Owner")
         );
         let exported = declaration(&plist, "UTExportedTypeDeclarations", "dev.tracedraw.tdraw");
-        assert_eq!(extensions(exported), ["tdraw"]);
+        assert_eq!(extensions(exported), ["arve", "tdraw"]);
 
         let cdr = document_type(&plist, "com.apple.disk-image-cdr");
         // Opened and saved, so an editor; never the default on its own,
@@ -281,7 +281,7 @@ mod tests {
             .flat_map(extensions)
             .collect();
         all.sort();
-        assert_eq!(all, ["cdr", "tdraw"]);
+        assert_eq!(all, ["arve", "cdr", "tdraw"]);
         let tdraw = declaration(&plist, "UTExportedTypeDeclarations", "dev.tracedraw.tdraw");
         let mime = tdraw
             .get("UTTypeTagSpecification")

@@ -218,7 +218,7 @@ pub fn dialog(app: &mut App, ctx: &Context, st: &mut TemplateState, close: &mut 
                 .clicked()
             {
                 let mut dialog =
-                    crate::files::Dialog::new().add_filter(tr("file.template"), &["tdt", "tdraw"]);
+                    crate::files::Dialog::new().add_filter(tr("file.template"), &["tdt", "arve", "tdraw"]);
                 if let Some(dir) = templates_folder() {
                     dialog = dialog.set_directory(dir);
                 }

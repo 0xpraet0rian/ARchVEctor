@@ -800,7 +800,7 @@ fn templates(app: &mut App, ui: &mut Ui) {
             ui.strong(tr("welcome.my_templates"));
             if ui.ibutton("welcome.open_template").clicked() {
                 crate::files::Dialog::new()
-                    .add_filter("TraceDraw template", &["tdt", "tdraw"])
+                    .add_filter("TraceDraw template", &["tdt", "arve", "tdraw"])
                     .pick_file(app, |app, p| app.open_as_template(p));
             }
             let dir = crate::settings::config_dir().map(|d| d.join("templates"));
