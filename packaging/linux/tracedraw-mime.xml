@@ -6,7 +6,7 @@
      drawing rather than calling it a gzip archive (#5043). -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-tdraw">
-    <comment>TraceDraw drawing</comment>
+    <comment>ARchVEctor drawing</comment>
     <sub-class-of type="application/gzip"/>
     <sub-class-of type="application/json"/>
     <glob pattern="*.tdraw"/>

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=TraceDraw
+Name=ARchVEctor
 Comment=Vector illustration editor
 Exec=tracedraw %F
 Icon=tracedraw

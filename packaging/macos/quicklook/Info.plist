@@ -7,7 +7,7 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key><string>TraceDrawThumbnail</string>
-  <key>CFBundleDisplayName</key><string>TraceDraw Thumbnails</string>
+  <key>CFBundleDisplayName</key><string>ARchVEctor Thumbnails</string>
   <key>CFBundleIdentifier</key><string>dev.tracedraw.app.thumbnail</string>
   <key>CFBundleExecutable</key><string>TraceDrawThumbnail</string>
   <key>CFBundlePackageType</key><string>XPC!</string>
