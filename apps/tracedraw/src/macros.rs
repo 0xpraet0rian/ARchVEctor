@@ -901,11 +901,12 @@ impl App {
     /// AV: the keys of the baked-in macros (shortcut, project, module,
     /// sub): a press runs the macro. Returns whether one ran.
     pub fn baked_macro_key(&mut self, ctx: &egui::Context) -> bool {
-        const KEYS: [(&str, &str, &str, &str); 4] = [
+        const KEYS: [(&str, &str, &str, &str); 5] = [
             ("Ctrl+M", "Match_Vectors", "MatchVectors", "MatchSelection"),
             ("Ctrl+Shift+N", "Corel_Tools", "DrawingTools", "DrawProportionateArrow"),
             ("Ctrl+Shift+C", "Corel_Tools", "DrawingTools", "CenterObjectsOnPage"),
             ("Alt+Shift+C", "Corel_Tools", "ImageTools", "AutoCropMultiple"),
+            ("Ctrl+Shift+O", "Corel_Tools", "DrawingTools", "CirclesAtBezierEnds"),
         ];
         // The macOS keys keep Alt+Shift+C for Convert to Curves.
         if crate::shortcuts::mac_keys() {
@@ -934,6 +935,12 @@ impl App {
         if self.macros.run.is_some() {
             self.status = tr("macros.already_running");
             return;
+        }
+        // AV: a curve still being drawn is part of the drawing, as in
+        // CorelDRAW: finish it (it becomes the selection) before the
+        // macro looks at the selection.
+        if self.curve.is_some() {
+            self.finish_curve();
         }
         let Some(p) = self.macros.projects.get(project) else {
             return;
@@ -3226,6 +3233,63 @@ mod tests {
         let mm = |v: f64| v * 25.4;
         for (got, want) in [(b.x0, mm(90.0)), (b.x1, mm(100.0)), (b.y0, mm(100.0)), (b.y1, mm(120.0))] {
             assert!((got - want).abs() < 0.5, "{b:?}");
+        }
+    }
+
+    /// AV: how long macro steps take on a real drawing. Ignored: needs
+    /// AV_PICK_FILE (a converted .tdraw).
+    #[test]
+    #[ignore]
+    fn baked_macros_on_a_real_drawing_are_timed() {
+        let path = std::env::var("AV_PICK_FILE").expect("AV_PICK_FILE");
+        let doc = tracedraw_core::Document::from_tdraw_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let mut app = App::headless();
+        app.open_document(doc, None);
+        let first = app.page_layers().iter().flat_map(|l| l.shapes.iter()).next().map(|s| s.id).unwrap();
+        app.select(vec![first]);
+        let steps = [
+            "Debug.Print 1",
+            "Debug.Print ActiveDocument.Selection.Shapes.Count",
+            "Dim w As Double, h As Double: ActiveDocument.ActivePage.GetSize w, h: Debug.Print w",
+            "Dim sr As ShapeRange: Set sr = ActiveSelectionRange: Debug.Print sr.Count",
+            "Dim x As Double, y As Double, w As Double, h As Double: ActiveSelectionRange.GetBoundingBox x, y, w, h: Debug.Print w",
+            "ActiveSelectionRange.Move 1, 1",
+        ];
+        app.macros.dir = Some(temp("timed"));
+        app.macros.loaded = true;
+        let project = vp::read_gms(include_bytes!("../../../archvector/res/CorelTools.gms")).unwrap();
+        app.macros.install(project, None).unwrap();
+        if let Ok(prog) = app.macros.projects[0].compile_for_run(true) {
+            let _ = std::fs::write("C:/tmp/prog.js", &prog.js);
+        }
+        {
+            let t = std::time::Instant::now();
+            app.run_macro(0, "DrawingTools", "CenterObjectsOnPage");
+            eprintln!("TIMING run_macro returned {:?}", t.elapsed());
+            let mut n = 0;
+            while app.macro_tick() {
+                n += 1;
+                std::thread::sleep(std::time::Duration::from_millis(2));
+                if t.elapsed().as_secs() > 60 {
+                    app.stop_macro();
+                    break;
+                }
+            }
+            eprintln!("TIMING CenterObjectsOnPage {:?} ticks {n} {:?}", t.elapsed(), app.macros.error);
+        }
+        for src in steps {
+            let t = std::time::Instant::now();
+            app.run_vba_snippet(src);
+            let mut done = true;
+            while app.macro_tick() {
+                std::thread::sleep(std::time::Duration::from_millis(2));
+                if t.elapsed().as_secs() > 60 {
+                    app.stop_macro();
+                    done = false;
+                    break;
+                }
+            }
+            eprintln!("TIMING {src:?} {} {:?} {:?}", if done { "done" } else { "STOPPED" }, t.elapsed(), app.macros.error);
         }
     }
 

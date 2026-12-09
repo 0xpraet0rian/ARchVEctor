@@ -1259,9 +1259,17 @@ fn dispatch(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
             .into());
     };
     let mut h = host.0.borrow_mut();
+    let t = web_time::Instant::now();
+    if std::env::var_os("AV_TRACE").is_some() {
+        eprintln!("AV_TRACE > {method}");
+    }
     let out = h.call(&method, &a).map_err(|e| {
         boa_engine::JsError::from(boa_engine::JsNativeError::error().with_message(e))
     })?;
+    // AV: AV_TRACE=1 lists the slow host calls of a macro.
+    if t.elapsed().as_millis() > 20 && std::env::var_os("AV_TRACE").is_some() {
+        eprintln!("AV_TRACE {method} {:?}", t.elapsed());
+    }
     Ok(JsValue::from(js_string!(out.to_string())))
 }
 
