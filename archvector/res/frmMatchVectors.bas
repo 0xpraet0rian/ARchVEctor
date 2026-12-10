@@ -28,11 +28,11 @@ Private Sub RefreshCounts()
     cmdRecall.Enabled = Not (SR_Last Is Nothing)
 End Sub
 
-Private Function Num(ByVal x As Double) As String
+Private Function NumText(ByVal x As Double) As String
     If x = Int(x) Then
-        Num = Format(x, "0")
+        NumText = Format(x, "0")
     Else
-        Num = Format(x, "0.####")
+        NumText = Format(x, "0.####")
     End If
 End Function
 
@@ -51,8 +51,8 @@ Private Sub UserForm_SelectionChange()
     Set v = SelVectors
     If v.Count > 0 Then
         VectorData v(1), x0, y0, l, a
-        txtLength.Text = Num(l)
-        txtAngle.Text = Num(a)
+        txtLength.Text = NumText(l)
+        txtAngle.Text = NumText(a)
     End If
 End Sub
 
@@ -199,8 +199,8 @@ Private Sub cmdLoadVector_Click()
     Set v = SelVectors
     If Not NeedVectors(v) Then Exit Sub
     VectorData v(1), x0, y0, l, a
-    txtLength.Text = Num(l)
-    txtAngle.Text = Num(a)
+    txtLength.Text = NumText(l)
+    txtAngle.Text = NumText(a)
 End Sub
 
 Private Sub cmdApplyVector_Click()
