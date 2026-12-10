@@ -174,6 +174,12 @@ Public Sub TransformRange(sr As ShapeRange, ByVal src As Shape, ByVal tgt As Sha
     If sl = 0 Then Exit Sub
     cx = 0   ' scaling and turning share one centre; any works
     cy = 0
+    If rotateOnly Then
+        ' Rotation only keeps the objects where they are: it turns them
+        ' about the start of the source vector.
+        cx = sx
+        cy = sy
+    End If
     th = ta - sa
     k = 1
     If Not rotateOnly Then

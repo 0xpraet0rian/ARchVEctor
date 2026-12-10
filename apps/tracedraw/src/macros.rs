@@ -527,6 +527,8 @@ pub struct MacroState {
     pub confirm: Option<(usize, String, String)>,
     /// The web addresses macros opened, in tests (see [`Request::Open`]).
     pub opened: Vec<String>,
+    /// AV: the selection a macro window was last told about.
+    pub last_selection: Vec<u64>,
 }
 
 /// A message or input box on screen.
@@ -1146,6 +1148,10 @@ impl App {
         event: &str,
         args: Vec<serde_json::Value>,
     ) {
+        // AV: a curve being drawn is finished first, so the macro sees it.
+        if self.curve.is_some() {
+            self.finish_curve();
+        }
         let snap = Snapshot::of(self);
         if let Some(run) = &self.macros.run {
             let _ = run.input.send(Input::Event(
@@ -1163,6 +1169,25 @@ impl App {
     /// Each frame: what the running macro asks for; when it ends, its last
     /// changes and its error. Whether it still runs.
     pub fn macro_tick(&mut self) -> bool {
+        // AV: a window the macro keeps open (modeless) hears when the
+        // selection changes: its UserForm_SelectionChange runs.
+        if let Some(run) = &self.macros.run {
+            let shown = run
+                .forms
+                .lock()
+                .ok()
+                .and_then(|f| f.list.iter().find(|f| f.visible && !f.show_modal).map(|f| f.id));
+            match shown {
+                Some(id) => {
+                    let now: Vec<u64> = self.selected_rc().iter().map(|s| s.id.0 as u64).collect();
+                    if now != self.macros.last_selection {
+                        self.macros.last_selection = now;
+                        self.macro_form_event(id, "", "SelectionChange", Vec::new());
+                    }
+                }
+                None => self.macros.last_selection.clear(),
+            }
+        }
         let Some(run) = &self.macros.run else {
             return false;
         };

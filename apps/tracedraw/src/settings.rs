@@ -1818,7 +1818,7 @@ fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 13;
+const UPGRADES: u32 = 14;
 
 fn default_outline_units() -> String {
     "pt".into()
@@ -3927,6 +3927,11 @@ impl Settings {
         if self.upgrades < 13 {
             self.add_av_shortcuts();
         }
+        // AV: the archaeology plate palette in a bar at the bottom, with
+        // the names of its colours shown.
+        if self.upgrades < 14 {
+            self.add_av_palette();
+        }
         self.upgrades = self.upgrades.max(UPGRADES);
         self.migrate_ai();
         migrate_command_keys(&mut self.shortcuts);
@@ -3988,6 +3993,20 @@ impl Settings {
     /// as it was for them and for the tests.
     /// Bezier B, Crop C, Parallel Dimension D, Close Ctrl+W: added when
     /// the command has no key of the user's and the key is not taken.
+    pub(crate) fn add_av_palette(&mut self) {
+        if !self.palette_bars.iter().any(|b| b.palette == "palette.archaeology") {
+            self.palette_bars.insert(
+                0,
+                PaletteBarPrefs {
+                    palette: "palette.archaeology".to_string(),
+                    dock: crate::ui::bars::Dock::Bottom,
+                    ..PaletteBarPrefs::default()
+                },
+            );
+        }
+        self.palette.show_names = true;
+    }
+
     pub(crate) fn add_av_shortcuts(&mut self) {
         for (id, keys) in [
             ("bezier", "B"),
@@ -4023,6 +4042,10 @@ impl Settings {
                 dock: crate::ui::bars::Dock::Bottom,
                 ..PaletteBarPrefs::default()
             }],
+            palette: PalettePrefs {
+                show_names: true,
+                ..PalettePrefs::default()
+            },
             ..Settings::default()
         }
     }
@@ -5007,7 +5030,7 @@ mod tests {
     #[test]
     fn a_shortcut_saved_under_the_old_grammar_key_moves_to_the_new_one() {
         let s = migrated(
-            r#"{"upgrades": 13, "shortcuts": [["menu.text.grammatik", "Ctrl+Shift+G"],
+            r#"{"upgrades": 14, "shortcuts": [["menu.text.grammatik", "Ctrl+Shift+G"],
                 ["menu.file.open", "Ctrl+Shift+O"], ["menu.text.grammar", "F7"]]}"#,
         );
         assert_eq!(
@@ -5019,7 +5042,7 @@ mod tests {
             ]
         );
         // An empty shortcut (a built-in one taken away) moves too.
-        let s = migrated(r#"{"upgrades": 13, "shortcuts": [["menu.text.grammatik", ""]]}"#);
+        let s = migrated(r#"{"upgrades": 14, "shortcuts": [["menu.text.grammatik", ""]]}"#);
         assert_eq!(
             s.shortcuts,
             [("menu.text.grammar".to_string(), String::new())]

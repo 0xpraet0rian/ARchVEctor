@@ -5,6 +5,7 @@ Option Explicit
 ' direction of the x axis.
 
 Private Function SelRange() As ShapeRange
+    ActiveDocument.Unit = cdrMillimeter
     Set SelRange = ActiveSelectionRange
 End Function
 
@@ -31,6 +32,18 @@ Private Sub UserForm_Initialize()
     FormOpen = True
     RefreshCounts
     cmdTabTuner.Enabled = False
+End Sub
+
+' Runs when the selection changes: the length and angle are read by themselves.
+Private Sub UserForm_SelectionChange()
+    Dim v As ShapeRange, x0 As Double, y0 As Double, l As Double, a As Double
+    ActiveDocument.Unit = cdrMillimeter
+    Set v = SelVectors
+    If v.Count > 0 Then
+        VectorData v(1), x0, y0, l, a
+        txtLength.Text = Format(l, "0.####")
+        txtAngle.Text = Format(a, "0.####")
+    End If
 End Sub
 
 Private Sub UserForm_Terminate()
