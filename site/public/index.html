@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARchVEctor (ARVE) - a vector editor for archaeological plates</title>
+<meta name="description" content="ARchVEctor (ARVE) is a free, open-source vector editor for archaeological plates: plans, profiles, finds and scales. Opens and saves .cdr, with ready-made plate resources, a plates palette and built-in macros.">
+<meta name="theme-color" content="#0b0f16">
+<link rel="canonical" href="https://arve.afrapp.uk/">
+<link rel="icon" href="assets/brand/archvector-icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/brand/archvector-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/brand/archvector.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ARchVEctor">
+<meta property="og:title" content="ARchVEctor (ARVE) - a vector editor for archaeological plates">
+<meta property="og:description" content="Draw, trace and lay out the plates of a site report. Free and open source, a fork of TraceDraw.">
+<meta property="og:url" content="https://arve.afrapp.uk/">
+<meta property="og:image" content="https://arve.afrapp.uk/assets/brand/archvector-1024.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="1024">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ARchVEctor (ARVE)">
+<meta name="twitter:description" content="A free vector editor for archaeological plates.">
+<meta name="twitter:image" content="https://arve.afrapp.uk/assets/brand/archvector-1024.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="ARchVEctor home"><img src="assets/brand/archvector-icon.svg" width="30" height="30" alt="">ARchV<b>Ector</b></a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#shortcuts">Shortcuts</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn primary sm" href="#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap">
+    <p class="kicker">Free and open source &middot; alpha</p>
+    <h1>Plates for the <span>trench report</span>, drawn properly.</h1>
+    <p class="tag">ARchVEctor (ARVE) is a vector editor made for archaeological plates: plans, profiles, finds, legends, north arrows and scales. It opens your <span class="mono">.cdr</span> files and keeps the tools you already reach for.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/0xpraet0rian/ARchVEctor/releases/latest">Download for Windows</a>
+      <a class="btn ghost" href="#features">See features</a>
+    </div>
+    <p class="note">Alpha software &mdash; keep backups of work that matters.</p>
+
+    <figure class="frame">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>ARchVEctor</span></div>
+      <div class="shot"><img src="assets/shots/hero.jpg" width="1389" height="868" alt="The ARVE main window with a finished archaeological plate, the ArVE docker on the right and the Archaeology plates palette along the bottom" fetchpriority="high" onerror="this.remove()"></div>
+    </figure>
+  </div>
+</section>
+
+<div class="strip"><div class="wrap"><ul>
+  <li>opens and saves .cdr</li><li>native .arve</li><li>six plate resources</li><li>plates palette</li><li>built-in macros</li><li>PDF export</li>
+</ul></div></div>
+
+<section class="feature" id="features">
+  <div class="wrap">
+    <div class="text">
+      <p class="kicker">ArVE docker</p>
+      <h2>The parts of a plate, one click away.</h2>
+      <p class="dim">Every report needs the same furniture. The ArVE docker keeps it ready, so you stop redrawing it on each plate.</p>
+      <ul>
+        <li><b>First page</b> opens as a new drawing for the start of a report.</li>
+        <li><b>Legend, North arrow, Ground scales, Object scale and Axis points</b> land in the middle of your view, selected and ready to move.</li>
+        <li><b>Plain objects.</b> What you place is ordinary drawing, so recolour and reshape it freely. Each placement is one undo step.</li>
+      </ul>
+    </div>
+    <figure class="frame">
+      <div class="shot"><img src="assets/shots/docker.jpg" width="1389" height="868" alt="The ArVE docker showing its six resource tiles: First page, Legend, North arrow, Ground scales, Object scale and Axis points" loading="lazy" onerror="this.remove()"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="feature flip">
+  <div class="wrap">
+    <div class="text">
+      <p class="kicker">Archaeology plates palette</p>
+      <h2>Colours for plates, in a bar at the bottom.</h2>
+      <p class="dim">A new install shows the default CMYK palette on the right and the Archaeology plates palette along the bottom of the window.</p>
+      <ul>
+        <li><b>Left click</b> a swatch to fill the selection, <b>right click</b> to colour the outline.</li>
+        <li><b>Document palette</b> collects the colours your drawing already uses.</li>
+        <li><b>Palette manager</b> under Window &gt; Color Palettes brings back or adds others.</li>
+      </ul>
+    </div>
+    <figure class="frame">
+      <div class="shot"><img src="assets/shots/palette.png" width="2070" height="110" alt="The Archaeology plates palette bar at the bottom of the ARVE window" loading="lazy" onerror="this.remove()"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap">
+    <div class="text">
+      <p class="kicker">Match Vectors</p>
+      <h2>Put a drawing on a measured line.</h2>
+      <p class="dim">Tag a source line and a target line, select your objects, press Match. They are scaled, rotated and moved so one line lies exactly on the other: fit a find to a scale, or square up an imported plate.</p>
+      <ul>
+        <li><b>Quick vectors</b> make a horizontal, vertical or duplicate target in one step.</li>
+        <li><b>Tuner and options</b> set length and angle by number, rotate only, duplicate, or delete the vectors afterwards.</li>
+        <li><b>One undo step</b> for the whole match. Open the window with <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+      </ul>
+    </div>
+    <figure class="frame">
+      <div class="shot"><img src="assets/shots/match-vectors.jpg" width="1389" height="868" alt="The Match Vectors window with source and target vector tagging, quick vectors and the tuner" loading="lazy" onerror="this.remove()"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="feature flip">
+  <div class="wrap">
+    <div class="text">
+      <p class="kicker">Macros</p>
+      <h2>The small jobs, already scripted.</h2>
+      <p class="dim">ARVE runs VBA-style macro projects inside the editor. Two are built in and appear with no set-up; load your own <span class="mono">.gms</span> projects from the Macro Manager.</p>
+      <ul>
+        <li><b>Corel_Tools:</b> a proportionate north arrow, circles at the ends of a bezier, and auto crop multiple.</li>
+        <li><b>Match_Vectors:</b> the window described above.</li>
+        <li><b>Stop Macro</b> is always in the Tools &gt; Macros menu. Macros run on the desktop build, not in the browser.</li>
+      </ul>
+    </div>
+    <figure class="frame">
+      <div class="shot"><img src="assets/shots/macros.jpg" width="1389" height="868" alt="The Macro Manager listing the built-in Corel_Tools and Match_Vectors projects" loading="lazy" onerror="this.remove()"></div>
+    </figure>
+  </div>
+</section>
+
+<section class="feature">
+  <div class="wrap">
+    <div class="text">
+      <p class="kicker">Files and selection</p>
+      <h2>Crowded plates, reachable objects.</h2>
+      <ul>
+        <li><b>Open and save .cdr.</b> Read and written independently, from public format notes. It is alpha: check an imported plate against the original.</li>
+        <li><b>Native .arve</b> keeps pages, layers, objects, styles and effects. It is the TraceDraw format under another name, so both programs read it.</li>
+        <li><b>Ctrl+click through stacks.</b> Dig past groups and on to the objects beneath, then round to the top again.</li>
+        <li><b>Locked objects are findable.</b> Click one and the status bar says so while the Objects docker highlights it, ready to unlock.</li>
+        <li><b>PDF export</b> from a toolbar button, plus SVG, EPS, AI, DXF and bitmaps from File &gt; Export.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="dim">A fork, not a rewrite. Under the plate tools sits the full TraceDraw editor: Bezier, pen and freehand curves, node editing, weld, trim and Shape Builder, text, CMYK and RGB, rulers, guides, Trace Bitmap for scanned field drawings, and a CPU renderer so what you see is what is exported.</p>
+      <p><a href="https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/HELP.md">Read the user help &rarr;</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="head center">
+      <p class="kicker">How it works for plates</p>
+      <h2>From scan to publishable plate.</h2>
+    </div>
+    <ol class="flow">
+      <li><h3>Start the report</h3><p>Open the First page resource, or create a new drawing with <kbd>Ctrl</kbd>+<kbd>N</kbd> in CMYK for print.</p></li>
+      <li><h3>Bring in the drawing</h3><p>Open a <span class="mono">.cdr</span>, or place a scan and run Trace Bitmap to get editable curves.</p></li>
+      <li><h3>Fit it to the line</h3><p>Use Match Vectors to scale and rotate to a measured baseline. Centre on the page with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>.</p></li>
+      <li><h3>Add the furniture</h3><p>Click the legend, north arrow and scales in the ArVE docker, then colour from the plates palette.</p></li>
+      <li><h3>Export</h3><p>Save an <span class="mono">.arve</span> as the working file, then export a PDF or a bitmap at your publisher's resolution.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="shortcuts">
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker">Corel-style shortcuts</p>
+      <h2>Your fingers already know them.</h2>
+      <p class="dim">Added on a new install, skipped if you already use the keys, and changeable under Tools &gt; Options &gt; Customization.</p>
+    </div>
+    <div class="keys">
+      <div class="key"><kbd>B</kbd><span>Bezier tool</span></div>
+      <div class="key"><kbd>C</kbd><span>Crop tool</span></div>
+      <div class="key"><kbd>D</kbd><span>Parallel dimension</span></div>
+      <div class="key"><kbd>Ctrl+W</kbd><span>Close the drawing</span></div>
+      <div class="key"><kbd>Ctrl+Shift+C</kbd><span>Center to Page</span></div>
+      <div class="key"><kbd>Ctrl+M</kbd><span>Match Vectors window</span></div>
+      <div class="key"><kbd>Ctrl+Shift+N</kbd><span>Proportionate north arrow</span></div>
+      <div class="key"><kbd>Ctrl+Shift+O</kbd><span>Circles at bezier ends</span></div>
+      <div class="key"><kbd>Alt+Shift+C</kbd><span>Auto crop multiple</span></div>
+      <div class="key"><kbd>Ctrl+click</kbd><span>Select through stacked objects</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="download">
+  <div class="wrap">
+    <div class="head center">
+      <p class="kicker">Download</p>
+      <h2>Free, for Windows.</h2>
+      <p class="dim">Windows is the supported build. Get the installer or portable package from the latest release.</p>
+    </div>
+    <div class="dl">
+      <div class="card hi">
+        <h3>ARchVEctor for Windows</h3>
+        <p>The files each release carries are listed on its release page.</p>
+        <ul>
+          <li>Not code-signed yet: if SmartScreen warns, choose More info, then Run anyway.</li>
+          <li>Alpha: expect bugs and keep backups.</li>
+        </ul>
+        <a class="btn primary" href="https://github.com/0xpraet0rian/ARchVEctor/releases/latest">Download latest release</a>
+      </div>
+      <div class="card">
+        <h3>Source and help</h3>
+        <p>Dual-licensed MIT or Apache-2.0. Build it yourself with a stable Rust toolchain.</p>
+        <p><a href="https://github.com/0xpraet0rian/ARchVEctor">Source on GitHub</a><br>
+        <a href="https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/HELP.md">User help</a><br>
+        <a href="https://github.com/0xpraet0rian/ARchVEctor/issues">Report a bug</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="head center"><p class="kicker">FAQ</p><h2>Questions, answered plainly.</h2></div>
+    <div class="faq">
+      <details><summary>What is ARVE, and how does it relate to TraceDraw?</summary><p>ARVE is a fork of the open-source TraceDraw editor with defaults, ready-made resources, shortcuts and macros added for archaeological drawing. Inside the program the TraceDraw name remains on purpose, and <span class="mono">.arve</span> files are the <span class="mono">.tdraw</span> format under another name.</p></details>
+      <details><summary>Can it open my CorelDRAW files?</summary><p>It opens and saves <span class="mono">.cdr</span>, written independently from public format notes and files its contributors own, with no decompiled code. Support is alpha: what the reader cannot map yet is counted and reported, and some effects and fills come out close rather than identical. Compare an imported plate with the original and keep an <span class="mono">.arve</span> copy.</p></details>
+      <details><summary>Is it affiliated with Corel?</summary><p>No. ARchVEctor is an independent open-source project, not affiliated with, endorsed by or sponsored by Corel Corporation or Alludo. CorelDRAW is a registered trademark of Corel Corporation.</p></details>
+      <details><summary>Which systems are supported?</summary><p>Windows is the supported build. The macro keys are not bound on macOS, and no other packaged builds are promised here; check the release page for what each release contains.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. It is licensed MIT or Apache-2.0, at your option, like TraceDraw.</p></details>
+      <details><summary>Where do I report problems?</summary><p>On the <a href="https://github.com/0xpraet0rian/ARchVEctor/issues">issue tracker</a>. If a <span class="mono">.cdr</span> file opens wrongly and you may share it, attach it: sample files are what improve the reader.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="closing">
+  <div class="wrap">
+    <h2>Draw the plate. Publish the report.</h2>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/0xpraet0rian/ARchVEctor/releases/latest">Download</a>
+      <a class="btn ghost" href="https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/HELP.md">Read the help</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="#top"><img src="assets/brand/archvector-icon.svg" width="30" height="30" alt="">ARchV<b>Ector</b></a>
+        <p style="margin-top:14px">A free vector editor for archaeological plates. Built on <a href="https://github.com/tracedraw/tracedraw">TraceDraw</a> (MIT OR Apache-2.0).</p>
+      </div>
+      <div><h4>Project</h4><ul>
+        <li><a href="https://github.com/0xpraet0rian/ARchVEctor/releases/latest">Download</a></li>
+        <li><a href="https://github.com/0xpraet0rian/ARchVEctor">Source</a></li>
+        <li><a href="https://github.com/0xpraet0rian/ARchVEctor/issues">Issues</a></li></ul></div>
+      <div><h4>Learn</h4><ul>
+        <li><a href="https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/HELP.md">User help</a></li>
+        <li><a href="#shortcuts">Shortcuts</a></li>
+        <li><a href="#faq">FAQ</a></li></ul></div>
+    </div>
+    <small>ARchVEctor is an independent open-source project, not affiliated with, endorsed by or sponsored by Corel Corporation, Alludo or any other software vendor. CorelDRAW is a registered trademark of Corel Corporation. File format names such as .cdr are used only to describe the files ARVE reads and writes. Software provided "as is", without warranty.</small>
+  </div>
+</footer>
+</body>
+</html>
