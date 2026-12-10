@@ -28,8 +28,18 @@ Private Sub RefreshCounts()
     cmdRecall.Enabled = Not (SR_Last Is Nothing)
 End Sub
 
+Private Function Num(ByVal x As Double) As String
+    If x = Int(x) Then
+        Num = Format(x, "0")
+    Else
+        Num = Format(x, "0.####")
+    End If
+End Function
+
 Private Sub UserForm_Initialize()
     FormOpen = True
+    chkDelSource.Value = True
+    chkDelTarget.Value = True
     RefreshCounts
     cmdTabTuner.Enabled = False
 End Sub
@@ -41,8 +51,8 @@ Private Sub UserForm_SelectionChange()
     Set v = SelVectors
     If v.Count > 0 Then
         VectorData v(1), x0, y0, l, a
-        txtLength.Text = Format(l, "0.####")
-        txtAngle.Text = Format(a, "0.####")
+        txtLength.Text = Num(l)
+        txtAngle.Text = Num(a)
     End If
 End Sub
 
@@ -189,8 +199,8 @@ Private Sub cmdLoadVector_Click()
     Set v = SelVectors
     If Not NeedVectors(v) Then Exit Sub
     VectorData v(1), x0, y0, l, a
-    txtLength.Text = Format(l, "0.####")
-    txtAngle.Text = Format(a, "0.####")
+    txtLength.Text = Num(l)
+    txtAngle.Text = Num(a)
 End Sub
 
 Private Sub cmdApplyVector_Click()
@@ -308,7 +318,7 @@ Private Sub ShowTab(ByVal n As Long)
     cmdCCW.Visible = t: cmdCW.Visible = t: cmdReverse.Visible = t: cmdMSVL.Visible = t
     lblLen.Visible = t: txtLength.Visible = t: lblUnits.Visible = t
     lblAng.Visible = t: txtAngle.Visible = t: lblDeg.Visible = t
-    cmdLoadVector.Visible = t: cmdApplyVector.Visible = t
+    cmdApplyVector.Visible = t
     lblLR.Visible = r: txtLengthRel.Visible = r: cmdApplyLengthRel.Visible = r
     lblAR.Visible = r: txtAngleRel.Visible = r: cmdApplyAngleRel.Visible = r
     lblLM.Visible = d: txtLenMin.Visible = d: lblLM2.Visible = d: txtLenMax.Visible = d

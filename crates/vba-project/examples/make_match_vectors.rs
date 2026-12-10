@@ -128,8 +128,7 @@ fn main() {
         mk(K::Label, "lblAng", 78.0, ty + 27.0, 40.0, 13.0, "Angle", ""),
         mk(K::ComboBox, "txtAngle", 116.0, ty + 24.0, 66.0, 18.0, "", ""),
         mk(K::Label, "lblDeg", 188.0, ty + 27.0, 20.0, 13.0, "deg", ""),
-        btn("cmdLoadVector", 100.0, ty + 50.0, 50.0, "Read", "Read the length and angle of the selected line."),
-        btn("cmdApplyVector", 156.0, ty + 50.0, 64.0, "Apply", "Set the length and/or angle (blank is kept)."),
+        btn("cmdApplyVector", 140.0, ty + 50.0, 80.0, "Apply", "Set the length and/or angle (blank is kept)."),
         // Relative.
         mk(K::Label, "lblLR", 20.0, ty + 6.0, 70.0, 13.0, "Length %", ""),
         mk(K::ComboBox, "txtLengthRel", 94.0, ty + 3.0, 60.0, 18.0, "", ""),
