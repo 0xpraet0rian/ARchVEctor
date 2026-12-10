@@ -3,7 +3,7 @@
 <p align="center">
   <b>A free vector editor for archaeological plates.</b><br>
   Draw, trace and lay out the plates of a site report: plans, profiles, finds and their scales,<br>
-  in one light native program for Windows, macOS and Linux.
+  in one light native program for Windows.
 </p>
 
 <p align="center">
@@ -58,9 +58,9 @@ the [user help](docs/HELP.md) starts from zero.
 
 What ARVE adds on top of the TraceDraw editor:
 
-- **ArVE docker:** six ready-made resources for plates, placed with one
-  click: a first page for the report, a soil legend, a north arrow, ground
-  scales, an object scale and axis points.
+- **ArVE docker:** eight ready-made resources for plates, placed with one
+  click: a first page for the report, A4 portrait and landscape pages, a soil
+  legend, a north arrow, ground scales, an object scale and axis points.
 - **Archaeology plates palette**, in a bar at the bottom of the window on
   a new install, next to the default CMYK palette on the right.
 - **Selection that reaches everything on a crowded plate:** Ctrl+click
@@ -119,8 +119,8 @@ The full walk-through is in [docs/HELP.md](docs/HELP.md).
 ## Build from source
 
 You need a recent stable Rust toolchain (the project builds with 1.97.0 in
-CI; 1.89 or newer is the stated minimum). On Linux you also need X11 or
-Wayland, libxkbcommon and Mesa.
+CI; 1.89 or newer is the stated minimum). ARVE is released for Windows
+only; the code builds on other systems, but they are not tested.
 
 ```sh
 git clone https://github.com/0xpraet0rian/ARchVEctor
@@ -181,8 +181,7 @@ shortcuts stay as they are, and every shortcut can be changed in
 | `Ctrl+click` | Select inside a group; click again to dig to the objects beneath |
 | `Alt+click` | Select the object beneath the selected one |
 
-On macOS the macro keys are not bound, because `Alt+Shift+C` is already
-Convert to Curves there. The shortcuts that are added are skipped if you
+The shortcuts that are added are skipped if you
 already use the same keys for something else. A fuller list with notes is in
 the [user help](docs/HELP.md#keyboard-shortcuts).
 

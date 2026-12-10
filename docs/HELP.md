@@ -23,11 +23,10 @@ named ARVE.
 
 ## Getting started
 
-**Install.** Download the file for your system from the
+**Install.** Download the installer or the portable zip from the
 [latest release](https://github.com/0xpraet0rian/ARchVEctor/releases/latest)
-and install or unpack it. The downloads are not code-signed yet: on Windows,
-if SmartScreen warns, choose More info, then Run anyway; on macOS,
-right-click the app and choose Open the first time.
+and install or unpack it. The downloads are not code-signed yet: if
+SmartScreen warns, choose More info, then Run anyway.
 
 **Start.** A splash screen shows while the program loads, then the main
 window opens. The first tab is the Welcome Screen, from which you can create a
@@ -91,7 +90,7 @@ interface size is under Customization > Appearance.
 
 ## The ArVE docker
 
-The **ArVE** panel holds six ready-made resources for archaeological plates.
+The **ArVE** panel holds eight ready-made resources for archaeological plates.
 Open it from the **Window > Panels** menu. Each resource is a tile with a
 thumbnail.
 
@@ -115,7 +114,7 @@ docker.
 The resources are ordinary drawings stored inside the program, and what is
 placed is ordinary objects: edit and recolour them as you like.
 
-<!-- screenshot: the ArVE docker with its six tiles -->
+<!-- screenshot: the ArVE docker with its eight tiles -->
 
 ## Palettes
 
@@ -178,10 +177,7 @@ shortcut can be changed in **Tools > Options > Customization > Commands**.
 | `Ctrl+Shift+O` | Draw circles at the ends of the bezier (macro, Corel_Tools) |
 | `Alt+Shift+C` | Auto crop multiple (macro, Corel_Tools) |
 
-The four macro keys are built into the program. On
-macOS they are not active, since `Alt+Shift+C` is Convert to Curves there.
-The browser version of the program does not run macros, and `Ctrl+W` stays
-with the browser there.
+The four macro keys are built into the program.
 
 A few TraceDraw shortcuts used in this page: `Ctrl+N` new, `Ctrl+S` save,
 `Ctrl+Shift+S` save as, `Ctrl+E` export, `Ctrl+D` duplicate, `F4` zoom to fit
@@ -274,7 +270,7 @@ Match.
 
 Edit the selected vector by numbers:
 
-- **Load** reads its length and angle into the two fields.
+- The two fields fill in by themselves when you select a vector.
 - **Apply** sets the length, the angle or both (leave one empty to keep it).
 - **Rotate counterclockwise / clockwise** turns the vector to the next multiple
   of the step angle (15 degrees unless you type another step).
@@ -301,8 +297,9 @@ minimum.
   scale or move them.
 - **Duplicate:** leave the originals and match copies instead (one copy per
   target).
-- **Delete source** / **Delete target:** remove the vector after the match. A
-  vector on a locked object or a locked layer is not deleted.
+- **Delete source** / **Delete target:** remove the vector after the match;
+  both are ticked when the window opens. A vector on a locked object or a
+  locked layer is not deleted.
 
 Match refuses to run, with a message, when there is no source or target vector
 or nothing is selected to match. The vectors themselves are never matched.
@@ -363,10 +360,8 @@ file.
   click it and look in the Objects docker, where it is highlighted, and unlock
   it. Objects hidden behind others can be reached with Ctrl+click and
   Alt+click.
-- **`Ctrl+W` or `Ctrl+M` does nothing.** In the browser version `Ctrl+W` belongs
-  to the browser, and macros do not run in the browser. Your own shortcuts may
-  also have taken the keys; check Tools > Options > Customization > Commands.
-- **`Alt+Shift+C` does nothing on macOS.** There it is Convert to Curves.
+- **`Ctrl+W` or `Ctrl+M` does nothing.** Your own shortcuts may
+  have taken the keys; check Tools > Options > Customization > Commands.
 - **Match Vectors says it needs a source and a target.** Tag both first; they
   must be curves of exactly two nodes.
 - **A macro seems slow or stuck.** Use Tools > Macros > Stop Macro.

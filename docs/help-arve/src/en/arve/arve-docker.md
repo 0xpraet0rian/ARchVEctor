@@ -1,12 +1,12 @@
 # The ArVE panel
 
-The **ArVE** panel holds six ready-made resources for archaeological plates.
+The **ArVE** panel holds eight ready-made resources for archaeological plates.
 Open it from [[menu.window > menu.window.dockers > docker.arve]]. Each resource is a tile with a
 thumbnail and its name under it.
 
-![The ArVE panel with its six tiles](../../img/arve-docker.png)
+![The ArVE panel with its eight tiles](../../img/arve-docker.png)
 
-## The six resources {#resources}
+## The eight resources {#resources}
 
 | Resource | What a click does |
 |---|---|

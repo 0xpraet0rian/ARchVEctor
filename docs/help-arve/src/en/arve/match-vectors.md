@@ -90,9 +90,9 @@ horizontal, press **Horizontal**, select the plate and press **Match Vectors**.
 
 Edits the selected vectors by numbers.
 
-- **Length** and **Angle** are the two fields. **Read** reads the length and
-  angle of the selected line into them. **Apply** sets the length, the angle or
-  both; a blank field keeps that value.
+- **Length** and **Angle** are the two fields. They fill in by themselves when
+  you select a line, so there is no Read button. **Apply** sets the length, the
+  angle or both; a blank field keeps that value.
 - **CCW** and **CW** turn the vector to the next multiple of 15 degrees
   counterclockwise or clockwise.
 - **REV** reverses the direction of the line (its start and end nodes swap).
@@ -122,11 +122,12 @@ minimum and maximum you type: the **Length** and **Angle** buttons set one, and
 The four boxes set what **Match Vectors** does:
 
 - **Delete Source Vector** and **Delete Target Vector** remove the vector after
-  the match. A vector on a locked object or a locked layer is not deleted.
+  the match. Both are ticked when the window opens; untick them to keep the
+  vectors. A vector on a locked object or a locked layer is not deleted.
 - **Rotation Only** turns the objects by the angle between the vectors, but
   does not scale them or move the source vector's start onto the target's. The
-  turn is about the lower left corner of the page (the point 0, 0), not about
-  the objects' own center, so the objects also swing across the page.
+  turn is about the start of the source vector, so the objects stay where the
+  source vector is.
 - **Duplicate Selection** leaves the originals and matches copies instead, one
   copy per target.
 
