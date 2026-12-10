@@ -1058,6 +1058,12 @@ pub struct Settings {
     /// versions (see `Settings::upgrade`); 0 in files that predate them.
     #[serde(default)]
     pub upgrades: u32,
+    /// AV: ARchVEctor's own one-time changes. TraceDraw shares this
+    /// settings file and does not know this field, so a TraceDraw that
+    /// saved the file drops it and the changes are made again (its
+    /// `upgrades` counter can reach ours without having made them).
+    #[serde(default)]
+    pub av_upgrades: u32,
     /// Options > Tools > Pick: the Pick tool's pointer is a cross hair.
     #[serde(default)]
     pub crosshair_cursor: bool,
@@ -3510,6 +3516,7 @@ impl Default for Settings {
             connector_geometric_anchors: false,
             connector_gap: 0.0,
             upgrades: UPGRADES,
+            av_upgrades: 0,
             crosshair_cursor: false,
             crosshair_to_edges: false,
             crosshair_with_lines: false,
@@ -3932,6 +3939,11 @@ impl Settings {
         if self.upgrades < 14 {
             self.add_av_palette();
         }
+        // AV: kept apart from `upgrades`, see `av_upgrades`.
+        if self.av_upgrades < 1 {
+            self.add_av_palette();
+        }
+        self.av_upgrades = self.av_upgrades.max(1);
         self.upgrades = self.upgrades.max(UPGRADES);
         self.migrate_ai();
         migrate_command_keys(&mut self.shortcuts);

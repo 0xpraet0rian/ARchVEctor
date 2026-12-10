@@ -101,7 +101,7 @@ pub fn named_tiles(app: &App, which: Row) -> bool {
 }
 
 /// AV: the width of a named tile.
-const NAMED_TILE_W: f32 = 150.0;
+const NAMED_TILE_W: f32 = 176.0;
 /// AV: the least height of a named tile, room for its name.
 const NAMED_TILE_H: f32 = 26.0;
 
