@@ -3238,7 +3238,7 @@ mod tests {
                 }
             }
         });
-        assert!(stage >= 1, "the window never showed");
+        assert!(stage >= 1, "the window never showed: {:?}", app.macros.error);
         assert!(app.macros.error.is_none(), "{:?}", app.macros.error);
         // The rectangle was 10 x 5 at the source's start; now twice as
         // large (the target is 20 long), turned 90 degrees, starting at

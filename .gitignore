@@ -4,3 +4,4 @@
 /corpus/
 # The Android build (scripts/android/build.sh).
 /dist-android/
+/.claude/skills/

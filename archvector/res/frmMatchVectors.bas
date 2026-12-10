@@ -9,8 +9,17 @@ Private Function SelRange() As ShapeRange
 End Function
 
 Private Sub RefreshCounts()
-    lblSourceCount.Caption = CStr(CountTagged(TAG_SRC))
-    lblTargetCount.Caption = CStr(CountTagged(TAG_TGT))
+    Dim ns As Long, nt As Long
+    ns = CountTagged(TAG_SRC)
+    nt = CountTagged(TAG_TGT)
+    txtSourceCount.Text = CStr(ns)
+    txtTargetCount.Text = CStr(nt)
+    If ns > 0 Then txtSourceCount.BackColor = 9498256 Else txtSourceCount.BackColor = 10551295
+    If nt > 0 Then txtTargetCount.BackColor = 9498256 Else txtTargetCount.BackColor = 10551295
+    cmdFindSource.Enabled = (ns > 0)
+    cmdFindTarget.Enabled = (nt > 0)
+    cmdMatch.Enabled = (ns > 0 And nt > 0)
+    cmdMSVL.Enabled = (ns > 0)
     lblUnits.Caption = UnitName
     lblUnits2.Caption = UnitName
     lblUnits3.Caption = UnitName
@@ -21,6 +30,7 @@ End Sub
 Private Sub UserForm_Initialize()
     FormOpen = True
     RefreshCounts
+    cmdTabTuner.Enabled = False
 End Sub
 
 Private Sub UserForm_Terminate()
@@ -192,8 +202,7 @@ Private Sub Turn(ByVal sign As Double)
     Dim stepA As Double
     Set v = SelVectors
     If Not NeedVectors(v) Then Exit Sub
-    stepA = Num(txtStep.Text, 15)
-    If stepA <= 0 Then stepA = 15
+    stepA = 15
     ActiveDocument.BeginCommandGroup "MV Rotate Vector"
     For Each s In v
         VectorData s, x0, y0, l, a
@@ -249,22 +258,66 @@ End Sub
 
 ' ------------------------------------------------ relative and random
 
-Private Sub cmdApplyRel_Click()
+Private Sub cmdApplyLengthRel_Click()
     Dim v As ShapeRange, s As Shape, x0 As Double, y0 As Double, l As Double, a As Double
     Set v = SelVectors
     If Not NeedVectors(v) Then Exit Sub
-    ActiveDocument.BeginCommandGroup "MV Relative"
+    If Trim(txtLengthRel.Text) = "" Then Exit Sub
+    ActiveDocument.BeginCommandGroup "MV Relative Length"
     For Each s In v
         VectorData s, x0, y0, l, a
-        If Trim(txtLengthRel.Text) <> "" Then l = l * Num(txtLengthRel.Text, 100) / 100
-        If Trim(txtAngleRel.Text) <> "" Then
-            a = a + Num(txtAngleRel.Text, 0)
-            If a >= 360 Then a = a - 360
-            If a < 0 Then a = a + 360
-        End If
-        SetVectorLengthAngle s, l, a
+        SetVectorLength s, l * Num(txtLengthRel.Text, 100) / 100
     Next s
     ActiveDocument.EndCommandGroup
+End Sub
+
+Private Sub cmdApplyAngleRel_Click()
+    Dim v As ShapeRange, s As Shape, x0 As Double, y0 As Double, l As Double, a As Double
+    Set v = SelVectors
+    If Not NeedVectors(v) Then Exit Sub
+    If Trim(txtAngleRel.Text) = "" Then Exit Sub
+    ActiveDocument.BeginCommandGroup "MV Relative Angle"
+    For Each s In v
+        VectorData s, x0, y0, l, a
+        a = a + Num(txtAngleRel.Text, 0)
+        If a >= 360 Then a = a - 360
+        If a < 0 Then a = a + 360
+        SetVectorAngle s, a
+    Next s
+    ActiveDocument.EndCommandGroup
+End Sub
+
+' ------------------------------------------------------------- tabs
+
+Private Sub ShowTab(ByVal n As Long)
+    Dim t As Boolean, r As Boolean, d As Boolean
+    t = (n = 1): r = (n = 2): d = (n = 3)
+    cmdCCW.Visible = t: cmdCW.Visible = t: cmdReverse.Visible = t: cmdMSVL.Visible = t
+    lblLen.Visible = t: txtLength.Visible = t: lblUnits.Visible = t
+    lblAng.Visible = t: txtAngle.Visible = t: lblDeg.Visible = t
+    cmdLoadVector.Visible = t: cmdApplyVector.Visible = t
+    lblLR.Visible = r: txtLengthRel.Visible = r: cmdApplyLengthRel.Visible = r
+    lblAR.Visible = r: txtAngleRel.Visible = r: cmdApplyAngleRel.Visible = r
+    lblLM.Visible = d: txtLenMin.Visible = d: lblLM2.Visible = d: txtLenMax.Visible = d
+    lblUnits2.Visible = d: chkLenRel.Visible = d
+    lblAM.Visible = d: txtAngMin.Visible = d: lblAM2.Visible = d: txtAngMax.Visible = d
+    lblDeg2.Visible = d: chkAngRel.Visible = d
+    cmdRandLength.Visible = d: cmdRandAngle.Visible = d: cmdRandBoth.Visible = d
+    cmdTabTuner.Enabled = Not t
+    cmdTabRel.Enabled = Not r
+    cmdTabRand.Enabled = Not d
+End Sub
+
+Private Sub cmdTabTuner_Click()
+    ShowTab 1
+End Sub
+
+Private Sub cmdTabRel_Click()
+    ShowTab 2
+End Sub
+
+Private Sub cmdTabRand_Click()
+    ShowTab 3
 End Sub
 
 Private Sub RandomApply(ByVal doLength As Boolean, ByVal doAngle As Boolean)

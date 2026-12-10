@@ -1366,17 +1366,39 @@ pub fn write_form(form: &Form) -> Streams {
         let id = if c.id != 0 { c.id } else { i as i32 + 1 };
         sites.push((c, data.len() as u32, id));
         o.extend_from_slice(&data);
+        // A frame keeps its controls, caption and size in a storage of its own.
+        if c.kind == ControlKind::Frame {
+            let inner = Form {
+                name: c.name.clone(),
+                caption: c.caption.clone(),
+                width: c.width,
+                height: c.height,
+                enabled: true,
+                controls: c.children.clone(),
+                ..Default::default()
+            };
+            for (k, v) in write_form(&inner) {
+                if k != "\u{3}VBFrame" {
+                    streams.insert(format!("i{id:02}/{k}"), v);
+                }
+            }
+        }
     }
     streams.insert("f".into(), write_form_control(form, &sites));
     streams.insert("o".into(), o);
     streams.insert(
         "\u{3}VBFrame".into(),
         format!(
-            "VERSION 5.00\r\nBegin {{C62A69F0-16DC-11CE-9E98-00AA00574A4F}} {}\r\n   Caption         =   \"{}\"\r\n   ClientHeight    =   {}\r\n   ClientWidth     =   {}\r\nEnd\r\n",
+            "VERSION 5.00\r\nBegin {{C62A69F0-16DC-11CE-9E98-00AA00574A4F}} {}\r\n   Caption         =   \"{}\"\r\n   ClientHeight    =   {}\r\n   ClientWidth     =   {}\r\n{}End\r\n",
             form.name,
             form.caption,
             (form.height * 20.0).round(),
-            (form.width * 20.0).round()
+            (form.width * 20.0).round(),
+            if form.modeless {
+                "   ShowModal       =   0   'False\r\n"
+            } else {
+                ""
+            }
         )
         .into_bytes(),
     );

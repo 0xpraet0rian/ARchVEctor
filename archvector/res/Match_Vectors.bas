@@ -30,6 +30,7 @@ Public Sub Start_Match_Vectors()
     If ActiveDocument Is Nothing Then
         MsgBox "Match Vectors will not run when no document is active.", vbExclamation, "Match Vectors"
     Else
+        ActiveDocument.Unit = cdrMillimeter
         frmMatchVectors.Show
     End If
 End Sub
