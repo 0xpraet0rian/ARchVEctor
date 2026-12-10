@@ -67,31 +67,51 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <p class="pill"><span>Alpha</span><span class="muted">Free, open source</span></p>
-        <h1 id="hero-h">Vector editor for archaeologists</h1>
-        <p class="hero__lead">Place the legend, north arrow and scales of a plate from six ready resources. Opens and saves .cdr files and exports PDF.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/0xpraet0rian/ARchVEctor/releases/latest">Download for Windows</a><a class="btn btn--secondary" href="/help/">Read the user help</a></div>
+        <p class="pill"><span>Alpha</span><span class="muted">Free, open source</span><span class="muted">Windows</span></p>
+        <h1 id="hero-h">A free vector editor for archaeological plates</h1>
+        <p class="hero__lead">Place the legend, north arrow and scales of a plate in one click. Opens .cdr files, saves .arve, exports PDF. Free, no account, built to replace CorelDRAW for plate work.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/0xpraet0rian/ARchVEctor/releases/latest">Download for Windows (free)</a><a class="btn btn--secondary" href="#start">Try it in 5 minutes</a></div>
+        <p class="hero__note muted">Alpha: keep a backup of every plate. Not made by Corel.</p>
       </div>
-      <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="5" role="img" aria-label="The ARVE main window with a report title page open, the ArVE docker on the right showing six plate resources and the Archaeology plates palette along the bottom">
+      <div class="hero__window" role="img" aria-label="The ARVE main window with a report title page open, the ArVE docker on the right showing the plate resources and the Archaeology plates palette along the bottom">
         <div class="ly-piece app-shot" aria-hidden="true"><img src="assets/shots/hero.jpg" width="1389" height="822" alt="" fetchpriority="high"></div>
       </div>
     </div></div>
+  </section>
+
+  <section class="section" id="start" aria-labelledby="start-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="span-5 split-col">
+          <h2 id="start-h">Your first plate in five minutes</h2>
+          <p class="t-lead hide-sm">From a fresh install to a saved PDF, with the steps in order.</p>
+          <div class="shot shot--start"><img src="assets/shots/hero.jpg" width="1389" height="822" alt="The ARVE ribbon, toolbox and a plate title page in the main window"></div>
+          <p class="split-col__end hide-sm"><a class="link" href="/help/">Read the user help</a></p>
+        </div>
+        <ol class="steps span-6 start-7">
+          <li><span class="steps__n">1</span><p>Install and start ARVE. If SmartScreen warns, choose More info, then Run anyway.</p></li>
+          <li><span class="steps__n">2</span><p>Open Window &gt; Panels &gt; ArVE and click First page.</p></li>
+          <li><span class="steps__n">3</span><p>Click Legend, North arrow and Ground scales. Each lands in the middle of the view, selected.</p></li>
+          <li><span class="steps__n">4</span><p>Click a swatch of the Archaeology plates bar to fill, right-click it for the outline.</p></li>
+          <li><span class="steps__n">5</span><p>Press Ctrl+S to save .arve, then File &gt; Export &gt; Export as PDF.</p></li>
+        </ol>
+      </div>
+    </div>
   </section>
 
   <section class="section" id="docker" aria-labelledby="docker-h">
     <div class="wrap">
       <div class="grid grid--top fill">
         <div class="span-5 split-col">
-          <h2 id="docker-h">Six plate resources in one docker</h2>
-          <p class="t-lead">Open the ArVE panel from Window &gt; Panels and click a resource. It lands in the middle of the view, selected and ready to move.</p>
+          <h2 id="docker-h">Legend, north arrow and scales of a plate in one click</h2>
+          <p class="t-lead">The docker holds eight resources. Open it from Window &gt; Panels and click one. It lands in the middle of the view, selected and ready to move.</p>
           <ul class="rows rows--spec hide-sm">
-            <li><span class="rows__name">First page</span><span class="rows__value">Opens as a new drawing</span></li>
-            <li><span class="rows__name">Legend, north arrow, scales, axis points</span><span class="rows__value">Placed as plain objects</span></li>
-            <li><span class="rows__name">Each placement</span><span class="rows__value">One undo step</span></li>
+            <li><span class="rows__name">First page, A4 portrait, A4 landscape</span><span class="rows__value">Open as a new drawing</span></li>
+            <li><span class="rows__name">Legend, north arrow, ground scales, object scale, axis points</span><span class="rows__value">Placed as plain objects</span></li>
           </ul>
           <p class="split-col__end"><a class="link" href="/help/">Read about the docker</a></p>
         </div>
-        <div class="shot shot--tall shot--docker span-6 start-7"><img src="assets/shots/docker.jpg" width="1389" height="822" alt="The ArVE docker with six tiles: First page, Legend, North arrow, Ground scales, Object scale and Axis points"></div>
+        <div class="shot shot--tall shot--docker span-6 start-7"><img src="assets/shots/docker.jpg" width="1389" height="822" alt="The ArVE docker with its tiles: First page, Legend, North arrow, Ground scales, Object scale and Axis points"></div>
       </div>
     </div>
   </section>
@@ -99,7 +119,7 @@
   <section class="section ground-surface" id="palette" aria-labelledby="palette-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="palette-h">Colour plates from the archaeology palette</h2>
+        <h2 id="palette-h">The colours of a plate, ready to click</h2>
         <p>A new install shows it in a bar at the bottom of the window, next to the default CMYK palette on the right. Window &gt; Color Palettes brings back or adds others.</p>
       </div>
       <div class="shot shot--bar"><img src="assets/shots/palette.png" width="2070" height="110" alt="The Archaeology plates palette bar at the bottom of the ARVE window"></div>
@@ -111,9 +131,9 @@
     </div>
   </section>
 
-  <section class="section statement ground-surface" id="files" data-moment="word-highlight" aria-label="Files">
+  <section class="section statement ground-surface" id="files" data-moment="word-highlight" aria-labelledby="files-h">
     <div class="wrap">
-      <p class="t-label muted">CDR in, PDF out</p>
+      <h2 id="files-h">Opens .cdr plates, exports PDF</h2>
       <p class="mo-wh__text">Open a .cdr plate, finish it in ARVE and export it as a <strong>PDF</strong> for the publisher. Keep a native .arve copy as the working file, and check every imported plate against the original.</p>
       <ul class="rows rows--spec formats">
         <li><span class="rows__name">.arve</span><span class="rows__value">The native drawing: pages, layers, objects, styles and effects are kept</span></li>
@@ -123,24 +143,53 @@
     </div>
   </section>
 
-  <section class="section" id="macros" aria-labelledby="macros-h">
+  <section class="section" id="macros" aria-labelledby="macros-h" style="--hm: 2">
     <div class="wrap">
       <div class="grid grid--top fill">
         <div class="span-5 split-col">
-          <h2 id="macros-h">Macros in the editor</h2>
-          <p class="t-lead">ARVE runs VBA-style macro projects. Load a .gms project in the Macro Manager, or use the two that are already there.</p>
-          <ul class="rows rows--spec hide-sm">
-            <li><span class="rows__name">Corel_Tools</span><span class="rows__value">Drawing and image tools on three keys</span></li>
-            <li><span class="rows__name">Match_Vectors</span><span class="rows__value">Its own window, Ctrl+M</span></li>
-            <li><span class="rows__name">Stop Macro</span><span class="rows__value">Always in Tools &gt; Macros</span></li>
-          </ul>
-          <div class="hide-sm">
+          <h2 id="macros-h">Match Vectors and macros</h2>
+          <p class="t-lead">ARVE runs VBA-style macro projects. Load a .gms project in the Macro Manager, or use Corel_Tools and Match_Vectors, which are already there.</p>
+          <div>
             <h3 class="t-card">Match Vectors</h3>
-            <p>Scales, rotates and moves objects so that one line lies exactly on another. Tag a source and a target vector, select the objects and press Match.</p>
+            <p>Scales, rotates and moves objects so that one line lies exactly on another. Draw a bezier line, press Duplicate for a source and a target, set the target to the exact length in the Vector Tuner, select the object and press Match Vectors. Both vectors are deleted after the match unless you untick that.</p>
           </div>
           <p class="split-col__end"><a class="link" href="/help/">Read about Match Vectors</a></p>
         </div>
         <div class="shot shot--tall shot--macros span-6 start-7"><img src="assets/shots/macros.jpg" width="1389" height="822" alt="The Macro Manager listing the built-in Corel_Tools and Match_Vectors projects"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="works" aria-labelledby="works-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="works-h">What works in the editor today, and what does not yet</h2>
+          <p class="t-lead hide-sm">ARVE is in alpha. Keep a native .arve copy of every plate and compare an imported plate with the original.</p>
+          <p class="muted">Not there yet: code-signed downloads.</p>
+          <div class="shot shot--works"><img src="assets/shots/hero.jpg" width="1389" height="822" alt="The Archaeology plates palette bars and the status line at the foot of the ARVE window"></div>
+        </div>
+        <div class="span-6 start-7 stack-4">
+          <div>
+            <h3 class="t-card">What the editor does today</h3>
+            <ul class="tick">
+              <li>The ArVE docker with eight resources</li>
+              <li>The Archaeology plates palette, 38 named colours</li>
+              <li>Match Vectors and the Corel_Tools macros</li>
+              <li class="hide-sm">Ctrl+click through stacked objects</li>
+              <li class="hide-sm">Trace Bitmap for scanned drawings</li>
+              <li class="hide-sm">Export to PDF (also PDF/X), SVG, EPS, AI, DXF and bitmaps</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="t-card">Alpha parts of the editor, check the result</h3>
+            <ul class="tick">
+              <li>Opening and saving .cdr: what the reader cannot map is counted and reported, not drawn</li>
+              <li>Some effects and fills come out close, not identical</li>
+              <li class="hide-sm">A .cdr saved by ARVE may look different in other programs</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -150,7 +199,7 @@
       <div class="grid grid--top fill">
         <div class="span-5 split-col">
           <h2 id="keys-h">Keyboard shortcuts for plates</h2>
-          <p class="t-lead hide-sm">Added on a new install and skipped if you already use the keys.</p>
+          
           <ul class="rows rows--spec keylist" aria-label="Keyboard shortcuts added on a new install">
             <li><span class="rows__name">Bezier tool</span><kbd class="rows__value">B</kbd></li>
             <li><span class="rows__name">Crop tool</span><kbd class="rows__value">C</kbd></li>
@@ -161,28 +210,32 @@
             <li><span class="rows__name">Circles at bezier ends</span><kbd class="rows__value">Ctrl+Shift+O</kbd></li>
             <li><span class="rows__name">Auto crop multiple</span><kbd class="rows__value">Alt+Shift+C</kbd></li>
             <li><span class="rows__name">Select through stacked objects</span><kbd class="rows__value">Ctrl+click</kbd></li>
+            <li><span class="rows__name">Select the object beneath</span><kbd class="rows__value">Alt+click</kbd></li>
+            <li><span class="rows__name">Close the drawing</span><kbd class="rows__value">Ctrl+W</kbd></li>
           </ul>
+          <p class="muted keynote">Added on a new install; any can be changed in Tools &gt; Options &gt; Customization.</p>
         </div>
         <div class="shot shot--tall shot--tools span-6 start-7"><img src="assets/shots/docker.jpg" width="1389" height="822" alt="The ARVE toolbox, tabs and the title page of an open drawing"></div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="faq" aria-labelledby="faq-h">
+  <section class="section" id="faq" aria-labelledby="faq-h" style="--hm: 2">
     <div class="wrap">
+      <div class="faq-head stack-4">
+        <img class="faq-icon" src="assets/brand/archvector-192.png" width="192" height="192" alt="The ARchVEctor icon">
+        <h2 id="faq-h">Questions and answers about the editor</h2>
+        <p><a class="link" href="https://github.com/0xpraet0rian/ARchVEctor/issues">Report a bug</a></p>
+      </div>
       <div class="grid grid--top">
-        <div class="span-5 stack-4">
-          <h2 id="faq-h">Questions</h2>
-          <p class="t-lead hide-sm">Alpha software: keep backups of work that matters.</p>
-          <p><a class="link" href="https://github.com/0xpraet0rian/ARchVEctor/issues">Report a bug</a></p>
-          <img class="faq-mark" src="assets/brand/archvector-192.png" width="192" height="192" alt="The ARchVEctor icon">
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>How does it relate to TraceDraw?</h3><p>ARVE is a fork of the open-source TraceDraw editor, with defaults, resources, shortcuts and macros added for archaeological plates. Its .arve files are the .tdraw format under another name.</p></div>
-          <div class="faq__item"><h3>Does it open CorelDRAW files?</h3><p>Yes, it opens and saves .cdr files, but support is alpha. Anything the reader cannot map yet is counted and reported, so compare each imported plate with the original.</p></div>
-          <div class="faq__item hide-sm"><h3>Is it made by Corel?</h3><p>No. ARchVEctor is an independent project. Its .cdr support is written from public format notes and files its contributors own.</p></div>
-          <div class="faq__item"><h3>Which systems does it run on?</h3><p>Windows. The downloads are not code-signed yet: if SmartScreen warns, choose More info, then Run anyway.</p></div>
-          <div class="faq__item"><h3>Is it free?</h3><p>Yes. It is free and open source, licensed MIT or Apache-2.0 at your option, like TraceDraw.</p></div>
+        <div class="faq faq--cols span-12 grid">
+          <div class="faq__item span-6 hide-sm"><h3>How does the editor relate to TraceDraw?</h3><p>ARVE is a fork of the open-source TraceDraw editor. TraceDraw's tools stay; ARVE adds the plate resources, palette, shortcuts and macros. Its .arve files are TraceDraw's .tdraw format under another name.</p></div>
+          <div class="faq__item span-6 start-7"><h3>Does it open CorelDRAW files?</h3><p>Yes, it opens and saves .cdr files, but support is alpha. Anything the reader cannot map yet is counted and reported, so compare each imported plate with the original.</p></div>
+          <div class="faq__item hide-sm span-6"><h3>Is it made by Corel?</h3><p>No. ARchVEctor is an independent project. Its .cdr support is written from public format notes and files its contributors own.</p></div>
+          <div class="faq__item span-6 start-7"><h3>Which systems does the editor run on?</h3><p>Windows. The downloads are not code-signed yet: if SmartScreen warns, choose More info, then Run anyway.</p></div>
+          <div class="faq__item hide-sm span-6"><h3>Where do I ask for help?</h3><p>Open an issue on GitHub; a free GitHub account is needed. If a .cdr file opens wrong and you may share it, attach it.</p></div>
+          <div class="faq__item span-6 start-7"><h3>Is my old work safe in the editor?</h3><p>Use Save As and keep your original file. ARVE is alpha: keep backups.</p></div>
+          <div class="faq__item span-6"><h3>Is it free?</h3><p>Yes. It is free and open source, licensed MIT or Apache-2.0 at your option, like TraceDraw.</p></div>
         </div>
       </div>
     </div>
@@ -206,7 +259,7 @@
         </div>
         <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#docker">Docker</a></li><li><a href="#palette">Palette</a></li><li><a href="#macros">Macros</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Help</h3><ul><li><a href="/help/">Help</a></li><li><a href="#faq">Questions</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="https://github.com/0xpraet0rian/ARchVEctor">Source</a></li><li><a href="https://github.com/0xpraet0rian/ARchVEctor/issues">Issues</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="https://github.com/0xpraet0rian/ARchVEctor">Source</a></li><li><a href="https://github.com/0xpraet0rian/ARchVEctor/issues">Issues</a></li><li><a href="https://github.com/0xpraet0rian/ARchVEctor/releases">Releases</a></li><li><a href="https://github.com/0xpraet0rian/ARchVEctor/blob/main/LICENSE-MIT">Licence</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 ARchVEctor. Built on TraceDraw, MIT OR Apache-2.0.</span>

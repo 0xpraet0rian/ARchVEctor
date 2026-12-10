@@ -10,19 +10,17 @@
   --font-text: "Geist", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, Consolas, "SFMono-Regular", Menlo, Consolas, monospace;
   --display-weight: 500;
-  --display-tracking: -0.035em;
-  --display-tracking-xl: -0.045em;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.03em;
 }
 
 .brand-mark { display: inline-block; width: 28px; height: 28px; margin-right: var(--s-2); vertical-align: -8px; }
 
 /* the hero's window: the real main window, cut by the frame (the screen ends at 822 px: the Windows taskbar below is never shown) */
-.app-shot { aspect-ratio: 1389 / 822; overflow: hidden; border-radius: var(--r-md); border: 1px solid rgb(255 255 255 / .12); background: #1d1d1d; }
+.app-shot { aspect-ratio: 1389 / 822; overflow: hidden; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
 .app-shot > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
-@media (max-width: 639px) {
-  .app-shot { aspect-ratio: auto; height: 100%; }
-  .app-shot > img { object-fit: none; object-position: -318px -176px; }
-}
+.hero__window { background: var(--surface); border-radius: var(--r-lg); }
+.hero__note { margin-top: var(--s-4); font-size: 14px; }
 
 /* screenshots shown at their own pixel size and cut by the frame, never scaled up */
 .shot { position: relative; overflow: hidden; aspect-ratio: 5 / 4; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
@@ -35,10 +33,10 @@
 @media (max-width: 1023px) { .shot { aspect-ratio: 16 / 9; } }
 @media (max-width: 639px) { .shot { aspect-ratio: 1 / 1; } }
 
-/* the palette bar: the whole bar on a wide frame, then its first swatches at their own size on a phone */
-.shot--bar { aspect-ratio: auto; height: clamp(200px, 31svh, 280px); display: grid; align-items: center; padding-inline: var(--s-6); margin-bottom: var(--s-6); }
-.shot--bar > img { position: static; width: 100%; aspect-ratio: 2070 / 92; height: auto; object-fit: cover; object-position: 0 100%; }
-@media (max-width: 639px) { .shot--bar { height: 96px; padding: 0; } .shot--bar > img { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: none; object-position: 0 50%; } }
+/* the palette bar: the whole bar at the full width of the wrap, no empty frame */
+.shot--bar { aspect-ratio: auto; height: auto; margin-bottom: var(--s-6); }
+.shot--bar > img { position: static; display: block; width: 100%; height: auto; object-fit: contain; }
+@media (max-width: 639px) { .shot--bar { aspect-ratio: auto; height: 140px; } .shot--bar > img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 0 50%; } }
 
 .keys3 { margin-top: 0; }
 .stack-2 > * + * { margin-top: var(--s-2); }
@@ -75,3 +73,48 @@
   #keys .shot { aspect-ratio: 2 / 1; }
   .faq-mark { display: block; width: 72px; height: 72px; margin-top: var(--s-4); }
 }
+
+/* start: numbered steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; }
+.steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--s-4); align-items: baseline; padding-block: var(--s-4); border-top: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 1px solid var(--line); }
+.steps__n { font: 500 14px/1 var(--font-mono); color: var(--accent); }
+.steps p { margin: 0; }
+/* works today: plain lists */
+.tick { list-style: none; margin: var(--s-3) 0 0; padding: 0; }
+.tick li { padding-block: var(--s-2); border-top: 1px solid var(--line); }
+.tick li:last-child { border-bottom: 1px solid var(--line); }
+.keynote { margin-top: var(--s-4); font-size: 14px; }
+#files .wrap { display: grid; align-content: center; }
+@media (max-width: 639px) { .keylist kbd { font-size: 12px; } .keylist > li { column-gap: var(--s-2); }  }
+
+/* hero: two-line headline, a window that stays inside the first screen */
+.hero h1 { font-size: clamp(34px, 4.6vw, 62px); max-width: 21ch; margin-inline: auto; text-wrap: balance; }
+.hero__window { max-height: 300px; overflow: hidden; }
+.hero__window .app-shot { aspect-ratio: 1389 / 822; }
+@media (max-width: 1023px) { .hero__window { max-height: none; } }
+@media (max-width: 639px) { .hero__note, .hero__lead { display: none; } .hero h1 { font-size: 34px; } }
+.shot--start > img { object-position: 0 -150px; object-fit: none; }
+.shot--start { aspect-ratio: 16 / 7; margin-block: var(--s-4); }
+.faq-head { margin-bottom: var(--s-6); }
+#palette .shot--bar { padding: var(--s-8, 48px) var(--s-6); }
+#palette .keys3 { margin-top: var(--s-6); }
+@media (max-width: 639px) { #palette .shot--bar { padding: 0; } }
+@media (min-width: 1024px) { .keylist > li { padding-block: var(--s-2); } }
+.shot--works { aspect-ratio: 16 / 7; }
+.shot--works > img { object-fit: none; object-position: 0 100%; }
+.tick li { padding-block: var(--s-3); }
+@media (max-width: 639px) { .steps li { padding-block: var(--s-3); } .shot--start { aspect-ratio: 16 / 7; margin-block: var(--s-3); } }
+.faq-icon { display: block; width: 64px; height: 64px; }
+.faq--cols > .faq__item { padding-top: var(--s-4); padding-bottom: var(--s-4); }
+
+.hero__window, .hero__window .app-shot { background: var(--surface) !important; }
+.close__word { line-height: 1.3; padding-block: 0; overflow: visible; }
+.shot--start { aspect-ratio: 16 / 10; }
+.shot--works { aspect-ratio: 16 / 9; }
+@media (max-width: 639px) { .shot--start, .shot--works { aspect-ratio: 16 / 7; } }
+@media (min-width: 1024px) { .faq--cols > .faq__item { padding-block: var(--s-3); } .faq-head { margin-bottom: var(--s-4); } .faq-icon { width: 48px; height: 48px; } }
+
+@media (min-width: 1024px) { .shot--works { aspect-ratio: 4 / 3; } .tick li { padding-block: var(--s-4); } }
+@media (max-width: 639px) { footer.closing .closing__links { padding-bottom: calc(var(--bar, 64px) + var(--s-4)); } }
+@media (max-width: 359px) { .shot--start, .shot--works { display: none; } }
