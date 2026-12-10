@@ -109,7 +109,11 @@
 .faq--cols > .faq__item { padding-top: var(--s-4); padding-bottom: var(--s-4); }
 
 .hero__window, .hero__window .app-shot { background: var(--surface) !important; }
-.close__word { line-height: 1.3; padding-block: 0; overflow: visible; }
+.close__word { line-height: 1; padding-block: 0; overflow: visible; margin-top: var(--s-6); }
+@media (min-width: 640px) {
+  main ~ footer.closing .closing__cta { min-height: max-content; overflow: visible; }
+  main ~ footer.closing > .wrap { grid-template-rows: max-content max-content; row-gap: clamp(40px, 7vw, 96px); }
+}
 .shot--start { aspect-ratio: 16 / 10; }
 .shot--works { aspect-ratio: 16 / 9; }
 @media (max-width: 639px) { .shot--start, .shot--works { aspect-ratio: 16 / 7; } }
