@@ -88,10 +88,41 @@ pub fn strip_prefs(app: &App, which: Row) -> StripPrefs {
     }
 }
 
+/// AV: the archaeology plates bar along the top or the bottom shows its
+/// colours as wide tiles with their names, as in CorelDRAW.
+pub fn named_tiles(app: &App, which: Row) -> bool {
+    use crate::ui::bars::Dock;
+    match which {
+        Row::Extra(k) => app.settings.palette_bars.get(k).is_some_and(|b| {
+            b.palette == "palette.archaeology" && matches!(b.dock, Dock::Top | Dock::Bottom)
+        }),
+        _ => false,
+    }
+}
+
+/// AV: the width of a named tile.
+const NAMED_TILE_W: f32 = 150.0;
+/// AV: the least height of a named tile, room for its name.
+const NAMED_TILE_H: f32 = 26.0;
+
+/// The width of a swatch of `which` (its side, or a named tile's width).
+pub fn tile_w(app: &App, which: Row) -> f32 {
+    if named_tiles(app, which) {
+        NAMED_TILE_W
+    } else {
+        swatch_side_of(app, which)
+    }
+}
+
 /// The side of a swatch of `which`.
 pub fn swatch_side_of(app: &App, which: Row) -> f32 {
     let s = strip_prefs(app, which).swatch;
-    f32::from(s.clamp(crate::settings::SWATCH_MIN, crate::settings::SWATCH_MAX))
+    let side = f32::from(s.clamp(crate::settings::SWATCH_MIN, crate::settings::SWATCH_MAX));
+    if named_tiles(app, which) {
+        side.max(NAMED_TILE_H)
+    } else {
+        side
+    }
 }
 
 /// The height of a line of the list of colour names (#3512).
@@ -154,7 +185,7 @@ fn name_list(
 
 /// From one swatch of `which` to the next.
 pub fn stride_of(app: &App, which: Row) -> f32 {
-    swatch_side_of(app, which) + 1.0
+    tile_w(app, which) + 1.0
 }
 
 /// The most rows (or columns) a floating palette flows into.
@@ -735,6 +766,10 @@ fn row(app: &mut App, ui: &mut Ui, which: Row, vertical: bool) {
     let thick = thickness(app, which);
     let sw = swatch_side_of(app, which);
     let st = stride_of(app, which);
+    // AV: from one line to the next (`st` runs along the strip, and a
+    // named tile is wider than it is tall).
+    let sv = sw + 1.0;
+    let tw = tile_w(app, which);
     let is_doc = shows_document(app, which);
     let size = if vertical {
         vec2(thick, ui.available_height())
@@ -1010,7 +1045,7 @@ fn row(app: &mut App, ui: &mut Ui, which: Row, vertical: bool) {
     for line in 0..shown.div_ceil(cols) {
         let n = cols.min(shown - line * cols);
         px.rect(
-            ax.rect(LEAD, EDGE + line as f32 * st, n as f32 * st + 1.0, st + 1.0),
+            ax.rect(LEAD, EDGE + line as f32 * sv, n as f32 * st + 1.0, sv + 1.0),
             FRAME,
         );
     }
@@ -1084,8 +1119,8 @@ fn row(app: &mut App, ui: &mut Ui, which: Row, vertical: bool) {
         let index = scroll + slot;
         let cell = ax.rect(
             LEAD + 1.0 + (slot % cols) as f32 * st,
-            EDGE + 1.0 + (slot / cols) as f32 * st,
-            sw,
+            EDGE + 1.0 + (slot / cols) as f32 * sv,
+            tw,
             sw,
         );
         let color_index = if no_color {
@@ -1157,10 +1192,30 @@ fn swatch(
                 Stroke::new(1.0, NO_COLOR_LINE),
             );
         }
-        Some((_, c)) => {
-            painter.rect_filled(cell, 0.0, crate::canvas::to_color32(*c));
+        Some((name, c)) => {
+            let fill = crate::canvas::to_color32(*c);
+            painter.rect_filled(cell, 0.0, fill);
             if matches!(c, tracedraw_core::Color::Spot { .. }) {
                 spot_mark(painter, cell, *c);
+            }
+            // AV: a wide tile carries its colour's name, dark or light
+            // for the colour under it.
+            if named_tiles(app, which) {
+                let light = 0.299 * f32::from(fill.r())
+                    + 0.587 * f32::from(fill.g())
+                    + 0.114 * f32::from(fill.b())
+                    > 140.0;
+                painter.with_clip_rect(cell.shrink(2.0)).text(
+                    cell.center(),
+                    Align2::CENTER_CENTER,
+                    name,
+                    FontId::proportional(11.0),
+                    if light {
+                        Color32::from_rgb(0x20, 0x20, 0x20)
+                    } else {
+                        Color32::WHITE
+                    },
+                );
             }
         }
     }

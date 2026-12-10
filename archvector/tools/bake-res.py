@@ -3,7 +3,8 @@
 Each .cdr is converted with tracedraw-cli, then cleaned: the carried fonts and the
 CMYK profile (blobs) are dropped (they are system fonts and a profile we must not
 redistribute; the font names stay in the text), and the author name is cleared.
-Usage: python archvector/tools/bake-res.py   (needs target/fast/tracedraw-cli.exe)
+Usage: python archvector/tools/bake-res.py [baked-name ...]   (needs target/fast/tracedraw-cli.exe;
+names limit the run to those resources)
 """
 import gzip, json, os, subprocess, sys, tempfile
 
@@ -18,9 +19,13 @@ NAMES = {  # source file -> baked name
     "nord.cdr": "nord",
     "Prima pagină ilustrație.cdr": "prima-pagina",
     "puncte ax.cdr": "puncte-ax",
+    "a4_landscape.cdr": "a4-landscape",
+    "a4_portrait.cdr": "a4-portrait",
 }
 os.makedirs(OUT, exist_ok=True)
 for src, name in NAMES.items():
+    if sys.argv[1:] and name not in sys.argv[1:]:
+        continue
     tmp = os.path.join(tempfile.mkdtemp(), name + ".tdraw")
     subprocess.run([CLI, "convert", os.path.join(SRC, src), tmp], check=True, capture_output=True)
     doc = json.loads(gzip.decompress(open(tmp, "rb").read()))

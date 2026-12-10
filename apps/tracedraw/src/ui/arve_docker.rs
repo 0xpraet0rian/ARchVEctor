@@ -15,8 +15,10 @@ use tracedraw_core::Command;
 const THUMB: f32 = 72.0;
 
 /// (label, file bytes, opens as a page)
-const RESOURCES: [(&str, &[u8], bool); 6] = [
+const RESOURCES: [(&str, &[u8], bool); 8] = [
     ("First page", include_bytes!("../../../../archvector/res/prima-pagina.arve"), true),
+    ("A4 portrait", include_bytes!("../../../../archvector/res/a4-portrait.arve"), true),
+    ("A4 landscape", include_bytes!("../../../../archvector/res/a4-landscape.arve"), true),
     ("Legend", include_bytes!("../../../../archvector/res/legenda.arve"), false),
     ("North arrow", include_bytes!("../../../../archvector/res/nord.arve"), false),
     ("Ground scales", include_bytes!("../../../../archvector/res/mire-teren.arve"), false),

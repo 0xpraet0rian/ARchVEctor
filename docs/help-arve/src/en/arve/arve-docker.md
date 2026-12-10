@@ -11,6 +11,8 @@ thumbnail and its name under it.
 | Resource | What a click does |
 |---|---|
 | **First page** | Opens as a new drawing: the first page of a report. |
+| **A4 portrait** | Opens as a new drawing: an A4 page, upright. |
+| **A4 landscape** | Opens as a new drawing: an A4 page, on its side. |
 | **Legend** | Places a legend (the soil layers legend) in the middle of the view. |
 | **North arrow** | Places a north arrow in the middle of the view. |
 | **Ground scales** | Places graphic scales for the ground drawing in the middle of the view. |
@@ -28,8 +30,8 @@ thumbnail and its name under it.
 A placement is one undo step, named "Place from ArVE". The tiles wrap to the
 width of the panel.
 
-The First page tile does not place objects: it opens a drawing of its own,
-named First page, that you then save under the name of your report.
+The First page, A4 portrait and A4 landscape tiles do not place objects: each opens a drawing of its own,
+named after the tile, that you then save under the name of your report.
 
 ## When nothing happens {#problems}
 

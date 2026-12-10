@@ -98,6 +98,8 @@ thumbnail.
 | Resource | What a click does |
 |---|---|
 | **First page** | Opens as a new drawing (the first page of a report). |
+| **A4 portrait** | Opens as a new drawing: an A4 page, upright. |
+| **A4 landscape** | Opens as a new drawing: an A4 page, on its side. |
 | **Legend** | Places a legend in the middle of the view. |
 | **North arrow** | Places a north arrow in the middle of the view. |
 | **Ground scales** | Places ground scales in the middle of the view. |

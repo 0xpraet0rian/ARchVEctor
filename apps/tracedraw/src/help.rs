@@ -14,28 +14,30 @@ use crate::ui::dialogs::{Dialog, OptionsPage};
 
 /// Where the Help is published (`web/help_site.py` builds it into
 /// `site/help/`, the project's page).
-// AV: the Help pages are the Markdown files in the project's repository.
-pub const BASE: &str = "https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/help/";
+// AV: the ARchVEctor Help is published on the project's site, in English
+// (built from `docs/help-arve` and served at `/help/`).
+pub const BASE: &str = "https://arve.afrapp.uk/help/";
 
 /// The first page of the Help.
 pub const HOME: &str = "index";
 
-/// The address of `topic` in `lang` (an interface language code, such as
-/// "pt-BR"); an unknown language opens the English Help.
-pub fn url_in(topic: &str, lang: &str) -> String {
-    let lang = if crate::i18n::LANGUAGES.iter().any(|(c, _)| *c == lang) {
-        lang
-    } else {
-        "en"
-    };
+/// The address of `topic` on the site. The ARchVEctor Help is in English
+/// only, so `lang` is not used; two TraceDraw pages that the ARchVEctor
+/// Help does not have open the nearest page.
+pub fn url_in(topic: &str, _lang: &str) -> String {
     let (page, anchor) = match topic.split_once('#') {
         Some((p, a)) => (p, Some(a)),
         None => (topic, None),
     };
     let page = if page.is_empty() { HOME } else { page };
+    let page = match page {
+        "get-started/browser-version" => "get-started/index",
+        "welcome/about-and-updates" => "welcome/about",
+        p => p,
+    };
     match anchor {
-        Some(a) => format!("{BASE}{lang}/{page}.md#{a}"),
-        None => format!("{BASE}{lang}/{page}.md"),
+        Some(a) => format!("{BASE}{page}.html#{a}"),
+        None => format!("{BASE}{page}.html"),
     }
 }
 
@@ -563,16 +565,16 @@ mod tests {
     }
 
     #[test]
-    fn urls_carry_the_language_and_fall_back_to_english() {
+    fn urls_point_to_the_english_help_on_the_site() {
         assert_eq!(
             url_in("color/fills#mesh-fill", "pt-BR"),
-            "https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/help/en/color/fills.md#mesh-fill"
+            "https://arve.afrapp.uk/help/color/fills.html#mesh-fill"
         );
         assert_eq!(
-            url_in("printing/print", "xx"),
-            "https://github.com/0xpraet0rian/ARchVEctor/blob/main/docs/help/en/printing/print.md"
+            url_in("welcome/about-and-updates", "xx"),
+            "https://arve.afrapp.uk/help/welcome/about.html"
         );
-        assert_eq!(url_in("", "ja"), format!("{BASE}en/index.md"));
+        assert_eq!(url_in("", "ja"), format!("{BASE}index.html"));
     }
 
     #[test]
