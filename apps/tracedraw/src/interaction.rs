@@ -6205,6 +6205,16 @@ impl App {
             })
             .flatten()
             .collect();
+        // Ctrl+Shift+C arrives as a copy event with no key press of its own:
+        // count it as the key press, so the shortcut of Center to Page works.
+        let presses: Vec<(Key, Modifiers)> = {
+            let mut p = presses;
+            let (copy, _, _) = clipboard_events(&input.events);
+            if copy && input.modifiers.shift && !p.iter().any(|(k, _)| *k == Key::C) {
+                p.push((Key::C, Modifiers::COMMAND | Modifiers::SHIFT));
+            }
+            p
+        };
         let first_presses: Vec<(Key, Modifiers)> = input
             .events
             .iter()
@@ -6546,6 +6556,9 @@ impl App {
         // while the system clipboard holds text, which a copy here puts
         // there. Either form counts, once per frame.
         let (copy_event, cut_event, paste_text) = clipboard_events(&input.events);
+        // Ctrl+Shift+C also arrives as a copy event; it is its own shortcut
+        // (Center to Page), not Copy.
+        let copy_event = copy_event && !input.modifiers.shift;
         let paste_event = paste_text.is_some();
         let paste_modifiers = paste_event_modifiers(&input.events, input.modifiers);
         let pointer_paste = pressed(Key::V, cmd | Modifiers::SHIFT)
