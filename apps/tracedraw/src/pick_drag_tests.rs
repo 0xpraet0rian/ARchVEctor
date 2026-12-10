@@ -34652,25 +34652,26 @@ fn the_owners_shortcuts_pick_their_tools() {
     }
 }
 
-/// AV: Ctrl+Shift+C runs the baked-in CenterObjectsOnPage macro.
+/// AV: Ctrl+M starts the baked-in Match Vectors window; Ctrl+Shift+C is
+/// Center to Page, built in (the macro was slow on big drawings).
 #[test]
 fn the_macro_keys_run_the_baked_in_macros() {
-    let (ctx, mut app, id) = setup();
+    let (ctx, mut app, _id) = setup();
+    app.settings.add_av_shortcuts();
+    assert!(app
+        .settings
+        .shortcuts
+        .iter()
+        .any(|(id, k)| id == "menu.object.center_to_page" && k == "Ctrl+Shift+C"));
     frame(&ctx, &mut app, Vec::new(), Modifiers::NONE);
     app.macros.loaded = true;
     app.macros.dir = Some(std::env::temp_dir().join("av-macro-keys"));
-    let project = tracedraw_vba_project::read_gms(include_bytes!("../../../archvector/res/CorelTools.gms")).unwrap();
+    let project = tracedraw_vba_project::read_gms(include_bytes!("../../../archvector/res/Match_Vectors.gms")).unwrap();
     app.macros.install(project, None).unwrap();
-    app.select(vec![id]);
-    let before = app.doc().find_shape(id).unwrap().bounds().center();
-    let mods = Modifiers::COMMAND | Modifiers::CTRL | Modifiers::SHIFT;
-    frame(&ctx, &mut app, vec![key(egui::Key::C, mods)], mods);
-    frame(&ctx, &mut app, vec![key_up(egui::Key::C, mods)], mods);
-    assert!(app.macros.run.is_some() || app.status.contains("macro"), "{:?}", app.status);
-    let t = std::time::Instant::now();
-    while app.macro_tick() && t.elapsed().as_secs() < 20 {}
-    let after = app.doc().find_shape(id).unwrap().bounds().center();
-    assert_ne!(before, after);
+    let mods = Modifiers::COMMAND | Modifiers::CTRL;
+    frame(&ctx, &mut app, vec![key(egui::Key::M, mods)], mods);
+    frame(&ctx, &mut app, vec![key_up(egui::Key::M, mods)], mods);
+    assert!(app.macros.run.is_some(), "{:?}", app.status);
 }
 
 /// AV: Ctrl+click again on the selected object goes on to the ones beneath.

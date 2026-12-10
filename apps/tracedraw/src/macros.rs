@@ -901,10 +901,9 @@ impl App {
     /// AV: the keys of the baked-in macros (shortcut, project, module,
     /// sub): a press runs the macro. Returns whether one ran.
     pub fn baked_macro_key(&mut self, ctx: &egui::Context) -> bool {
-        const KEYS: [(&str, &str, &str, &str); 5] = [
-            ("Ctrl+M", "Match_Vectors", "MatchVectors", "MatchSelection"),
+        const KEYS: [(&str, &str, &str, &str); 4] = [
+            ("Ctrl+M", "Match_Vectors", "MatchVectors", "Toggle_Match_Vectors"),
             ("Ctrl+Shift+N", "Corel_Tools", "DrawingTools", "DrawProportionateArrow"),
-            ("Ctrl+Shift+C", "Corel_Tools", "DrawingTools", "CenterObjectsOnPage"),
             ("Alt+Shift+C", "Corel_Tools", "ImageTools", "AutoCropMultiple"),
             ("Ctrl+Shift+O", "Corel_Tools", "DrawingTools", "CirclesAtBezierEnds"),
         ];
@@ -3205,7 +3204,7 @@ mod tests {
              a.Name = \"MV Source Vector\"\n\
              Set b = ActiveLayer.CreateLineSegment(100, 100, 100, 120)\n\
              b.Name = \"MV Target Vector\"\n\
-             Set r = ActiveLayer.CreateRectangle(0, 5, 10, 0)\n\
+             Set r = ActiveLayer.CreateRectangle(2, 7, 12, 2)\n\
              r.Name = \"obj\"\n\
              r.CreateSelection\n\
              End Sub\n";
@@ -3222,8 +3221,24 @@ mod tests {
         app.run_macro(0, "Setup", "Setup");
         drive(&mut app, crate::files::test_save::finish);
         assert!(app.macros.error.is_none(), "{:?}", app.macros.error);
-        app.run_macro(0, "MatchVectors", "MatchSelection");
-        drive(&mut app, crate::files::test_save::finish);
+        // Ctrl+M's macro opens the window; Match Vectors, then Close.
+        app.run_macro(0, "MatchVectors", "Toggle_Match_Vectors");
+        let mut stage = 0;
+        drive(&mut app, |app| {
+            crate::files::test_save::finish(app);
+            let Some(run) = &app.macros.run else { return };
+            let shown = run.forms.lock().unwrap().list.iter().find(|f| f.visible).map(|f| f.id);
+            if let Some(id) = shown {
+                if stage == 0 {
+                    app.macro_form_event(id, "cmdMatch", "Click", Vec::new());
+                    stage = 1;
+                } else if stage == 1 {
+                    app.macro_form_event(id, "cmdClose", "Click", Vec::new());
+                    stage = 2;
+                }
+            }
+        });
+        assert!(stage >= 1, "the window never showed");
         assert!(app.macros.error.is_none(), "{:?}", app.macros.error);
         // The rectangle was 10 x 5 at the source's start; now twice as
         // large (the target is 20 long), turned 90 degrees, starting at
@@ -3231,7 +3246,7 @@ mod tests {
         let b = app.selection_bounds().expect("selected");
         // Units of 1/25.4 mm: 90..100 x 100..120 mm.
         let mm = |v: f64| v * 25.4;
-        for (got, want) in [(b.x0, mm(90.0)), (b.x1, mm(100.0)), (b.y0, mm(100.0)), (b.y1, mm(120.0))] {
+        for (got, want) in [(b.x0, mm(86.0)), (b.x1, mm(96.0)), (b.y0, mm(104.0)), (b.y1, mm(124.0))] {
             assert!((got - want).abs() < 0.5, "{b:?}");
         }
     }

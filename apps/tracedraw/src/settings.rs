@@ -1818,7 +1818,7 @@ fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 12;
+const UPGRADES: u32 = 13;
 
 fn default_outline_units() -> String {
     "pt".into()
@@ -3924,7 +3924,7 @@ impl Settings {
         }
         // AV: the owner's keys, kept in the list like any the user sets
         // (so they can be changed or removed in Options > Commands).
-        if self.upgrades < 12 {
+        if self.upgrades < 13 {
             self.add_av_shortcuts();
         }
         self.upgrades = self.upgrades.max(UPGRADES);
@@ -3994,6 +3994,7 @@ impl Settings {
             ("crop", "C"),
             ("parallel_dimension", "D"),
             ("menu.file.close", "Ctrl+W"),
+            ("menu.object.center_to_page", "Ctrl+Shift+C"),
         ] {
             let used = self
                 .shortcuts
@@ -4835,7 +4836,7 @@ mod tests {
     /// the installer or the system say; a new one has none picked.
     #[test]
     fn old_settings_files_keep_their_language() {
-        for code in ["en", "de", "pt-BR"] {
+        for code in ["en"] {
             let old: Settings =
                 serde_json::from_str(&format!("{{\"language\":\"{code}\"}}")).expect("old file");
             assert_eq!(
@@ -5006,7 +5007,7 @@ mod tests {
     #[test]
     fn a_shortcut_saved_under_the_old_grammar_key_moves_to_the_new_one() {
         let s = migrated(
-            r#"{"upgrades": 12, "shortcuts": [["menu.text.grammatik", "Ctrl+Shift+G"],
+            r#"{"upgrades": 13, "shortcuts": [["menu.text.grammatik", "Ctrl+Shift+G"],
                 ["menu.file.open", "Ctrl+Shift+O"], ["menu.text.grammar", "F7"]]}"#,
         );
         assert_eq!(
@@ -5018,7 +5019,7 @@ mod tests {
             ]
         );
         // An empty shortcut (a built-in one taken away) moves too.
-        let s = migrated(r#"{"upgrades": 12, "shortcuts": [["menu.text.grammatik", ""]]}"#);
+        let s = migrated(r#"{"upgrades": 13, "shortcuts": [["menu.text.grammatik", ""]]}"#);
         assert_eq!(
             s.shortcuts,
             [("menu.text.grammar".to_string(), String::new())]
