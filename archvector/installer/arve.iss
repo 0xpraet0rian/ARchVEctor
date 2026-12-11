@@ -3,10 +3,10 @@
 ; Its AppId and install folder differ from TraceDraw's on purpose: this
 ; setup never replaces an installed TraceDraw.
 ; Build: ISCC.exe /DVersion=0.1.0 /DSrcDir=<dir with tracedraw.exe> archvector\installer\arve.iss
-; Writes dist\ARchVEctor-<version>-setup.exe
+; Writes dist\tracedraw-<version>-windows-x86_64-setup.exe
 
 #ifndef Version
-  #define Version "0.1.0"
+  #define Version "1.0.1"
 #endif
 #ifndef SrcDir
   #define SrcDir "..\..\target\release"
@@ -23,7 +23,8 @@ DefaultDirName={autopf}\ARchVEctor
 DefaultGroupName=ARchVEctor
 UninstallDisplayIcon={app}\tracedraw.exe
 OutputDir=..\..\dist
-OutputBaseFilename=ARchVEctor-{#Version}-setup
+; The name the in-app update (Help > Updates) looks for in a release.
+OutputBaseFilename=tracedraw-{#Version}-windows-x86_64-setup
 SetupIconFile=..\..\assets\icon\tracedraw.ico
 LicenseFile=..\..\LICENSE-MIT
 Compression=lzma2
@@ -97,3 +98,11 @@ Root: HKA; Subkey: "Software\Classes\SystemFileAssociations\.cdr\ShellEx\{{8895b
 
 [Run]
 Filename: "{app}\tracedraw.exe"; Description: "{cm:LaunchProgram,ARchVEctor}"; Flags: nowait postinstall skipifsilent shellexec runasoriginaluser
+; Help > Updates > Install runs this setup quietly with /relaunch=1: the new version starts by itself.
+Filename: "{app}\tracedraw.exe"; Flags: nowait shellexec runasoriginaluser; Check: RelaunchRequested
+
+[Code]
+function RelaunchRequested: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
