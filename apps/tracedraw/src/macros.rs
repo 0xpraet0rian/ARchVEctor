@@ -3299,9 +3299,6 @@ mod tests {
         app.macros.loaded = true;
         let project = vp::read_gms(include_bytes!("../../../archvector/res/CorelTools.gms")).unwrap();
         app.macros.install(project, None).unwrap();
-        if let Ok(prog) = app.macros.projects[0].compile_for_run(true) {
-            let _ = std::fs::write("C:/tmp/prog.js", &prog.js);
-        }
         {
             let t = std::time::Instant::now();
             app.run_macro(0, "DrawingTools", "CenterObjectsOnPage");
