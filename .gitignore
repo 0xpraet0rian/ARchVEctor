@@ -8,3 +8,13 @@
 
 # Local notes for AI assistants, kept out of the public repository
 CLAUDE.md
+
+# Working material kept on the maintainer's disk, not needed to build or use the program
+archvector/findings/
+archvector/repo-mock/
+archvector/splash-lab/
+archvector/splash-concepts/
+archvector/_res/
+archvector/BRANDING-TOUCHPOINTS.md
+# Built from docs/help-arve/src by docs/help-arve/build.py; the site serves its own copy in site/public/help
+docs/help-arve/en/
