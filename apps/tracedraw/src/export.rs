@@ -2089,7 +2089,7 @@ pub fn encode_jxl(img: &image::RgbaImage) -> Result<Vec<u8>, String> {
 /// (`lossless`, colours rounded below quality 100) or lossy at the
 /// quality (#592); TIFF with the compression and resolution of `tiff`
 /// (#4802), RGB when every pixel is opaque.
-fn encode_raster_with(
+pub(crate) fn encode_raster_with(
     pm: &tiny_skia::Pixmap,
     ext: &str,
     quality: u8,
@@ -4795,6 +4795,7 @@ impl PropertyFind {
             font: (self.set_font && !font.is_empty()).then(|| font.to_string()),
             font_chars: self.font_chars,
             western_digits: self.western_digits,
+            font_size: self.set_size.then_some(self.new_size),
         }
     }
 

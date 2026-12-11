@@ -452,6 +452,9 @@ pub struct LayoutPreset {
     /// The booklet bound at the top (#4515).
     #[serde(default)]
     pub booklet_top: bool,
+    /// The booklet read right to left (#5592).
+    #[serde(default)]
+    pub booklet_rtl: bool,
     pub bleed: bool,
     pub bleed_limit: f64,
     pub crop_marks: bool,
@@ -688,6 +691,7 @@ impl LayoutPreset {
             creep: st.creep,
             booklet_gap: st.booklet_gap,
             booklet_top: st.booklet_top,
+            booklet_rtl: st.booklet_rtl,
             bleed: st.bleed,
             bleed_limit: st.bleed_limit,
             crop_marks: st.crop_marks,
@@ -754,6 +758,7 @@ impl LayoutPreset {
         st.creep = num(self.creep, 0.0, 20.0, 0.0);
         st.booklet_gap = num(self.booklet_gap, 0.0, 100.0, 0.0);
         st.booklet_top = self.booklet_top;
+        st.booklet_rtl = self.booklet_rtl;
         st.bleed = self.bleed;
         st.bleed_limit = num(self.bleed_limit, 0.0, 50.0, d.bleed_limit);
         st.crop_marks = self.crop_marks;
@@ -1331,6 +1336,13 @@ pub struct CurvePrefs {
     /// steps of the constrain angle while a curve is drawn.
     #[serde(default)]
     pub constrain_key: ConstrainKey,
+    /// Shift keeps the next segment straight (level, upright or at 45
+    /// degrees from the last node), and the constrain key steps the angle
+    /// only once a base line exists: the curve has a segment already, or
+    /// a 3-point tool has its base (#5774). Off at first: the constrain
+    /// key alone holds the segment, from the first one on.
+    #[serde(default)]
+    pub shift_straight: bool,
     /// A graphics tablet's pen: its pressure along a Freehand or Brush
     /// Strokes drag sets the stroke's width (#850). The mouse, and a pen
     /// whose platform gives no pressure, draw an even width either way.
@@ -1457,6 +1469,7 @@ impl Default for CurvePrefs {
             three_point_join_any_end: false,
             three_point_round: false,
             constrain_key: ConstrainKey::Ctrl,
+            shift_straight: false,
             pen_pressure: true,
             pen_ignores_hand: true,
             corner_threshold: 0,

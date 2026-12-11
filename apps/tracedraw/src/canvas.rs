@@ -276,6 +276,12 @@ pub fn draw_canvas(app: &App, painter: &Painter, rect: ERect) {
     // while transforming on (Options > Display, #3569), the objects
     // themselves are drawn there too.
     let live = preview.filter(|_| app.settings.live_transform_preview);
+    // Without the objects drawn where they go, the move still tells the
+    // picture what it is, to show the objects at their new place at once
+    // on release (#5757).
+    app.raster.borrow_mut().move_hint = preview
+        .filter(|_| live.is_none())
+        .map(|t| (app.selection.to_vec(), t));
     LIVE_PREVIEW_SHOWN.with(|c| c.set(false));
     draw_page(app, painter, rect, live);
     crate::pixel_edit_app::draw(app, painter);
@@ -637,6 +643,8 @@ pub fn draw_canvas(app: &App, painter: &Painter, rect: ERect) {
         let sp = view.to_screen(*p);
         painter.circle_stroke(sp, 4.0, EStroke::new(1.0, Tokens::SELECTION));
     }
+    // Misspelled words of every text on the page (#5822).
+    draw_misspelled(painter, view, &app.page_misspelled_marks());
     // Text selection and caret.
     if app.text_edit.is_some() {
         draw_non_printing(painter, view, &app.non_printing_marks());
@@ -1032,6 +1040,40 @@ fn paint_border_and_bleed(app: &App, painter: &Painter, paper: ERect, shown: Rec
     }
 }
 
+pub(crate) struct SplinePreviewBackground {
+    key: (u64, u64, tracedraw_core::ShapeId),
+    doc: std::sync::Arc<Document>,
+}
+
+/// Keep the saved B-spline out of the background while the drawing overlay
+/// shows its full control polygon and changing outline.
+pub(crate) fn continued_spline_background(
+    app: &App,
+    doc: &Document,
+    revision: u64,
+) -> Option<std::sync::Arc<Document>> {
+    let mut cached = app.spline_preview_background.borrow_mut();
+    let Some(id) = app.curve.as_ref().and_then(|curve| curve.continues) else {
+        cached.take();
+        return None;
+    };
+    let key = (app.engine.instance(), revision, id);
+    if let Some(background) = cached.as_ref().filter(|background| background.key == key) {
+        return Some(background.doc.clone());
+    }
+    let mut background = doc.clone();
+    background.find_shape_mut(id)?.visible = false;
+    let background = std::sync::Arc::new(background);
+    *cached = Some(SplinePreviewBackground {
+        key,
+        doc: background.clone(),
+    });
+    // Two curves can be resumed at the same document revision if the
+    // first edit was cancelled. Discard pictures for the previous curve.
+    app.raster.borrow_mut().invalidate();
+    Some(background)
+}
+
 /// The window's background, the page with its shadow and border, bleed
 /// and printable area, the grids, and the objects rendered (`preview`
 /// moves the selection while it is dragged).
@@ -1122,6 +1164,11 @@ fn draw_page(app: &App, painter: &Painter, rect: ERect, preview: Option<Affine>)
             (true, Some(p)) => (1u64 << 60) ^ ((p as u64 + 1) << 48),
             _ => 0,
         };
+    let spline_background = continued_spline_background(app, doc, revision);
+    let (doc, revision) = match &spline_background {
+        Some(background) => (background.as_ref(), revision ^ (1u64 << 57)),
+        None => (doc, revision),
+    };
     // Paragraph text being resized keeps its letters while the frame
     // follows the drag (the drag outline shows the text flowed anew); a
     // text fitted to a path stays on it, its letters scaled on release
@@ -1154,7 +1201,9 @@ fn draw_page(app: &App, painter: &Painter, rect: ERect, preview: Option<Affine>)
     // The drawing as it stands is shared with the render for nothing:
     // no copy of it on the window's thread at each change (#3440).
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some((Some(hidden), _)) = &text_bg {
+    if let Some(background) = &spline_background {
+        app.raster.borrow_mut().snapshot = Some(background.clone());
+    } else if let Some((Some(hidden), _)) = &text_bg {
         app.raster.borrow_mut().snapshot = Some(hidden.clone());
     } else if revision == app.engine.revision() && std::ptr::eq(doc, app.engine.document()) {
         app.raster.borrow_mut().snapshot = Some(app.engine.shared_document());
@@ -1177,6 +1226,11 @@ fn draw_page(app: &App, painter: &Painter, rect: ERect, preview: Option<Affine>)
     // Tiny text drawn as lines while the view moves (#4949).
     if tracedraw_render::tiny_text_strips() != app.settings.tiny_text_strips {
         tracedraw_render::set_tiny_text_strips(app.settings.tiny_text_strips);
+        app.raster.borrow_mut().invalidate();
+    }
+    // Wireframe in the layers' own colours (#5799).
+    if tracedraw_render::wire_layer_colors() != app.settings.wire_layer_colors {
+        tracedraw_render::set_wire_layer_colors(app.settings.wire_layer_colors);
         app.raster.borrow_mut().invalidate();
     }
     // Long curves drawn simplified while the view moves (#4925).
@@ -2118,7 +2172,9 @@ fn draw_fountain_handles(app: &App, painter: &Painter) {
     // The outline of an elliptical or square fill, dashed.
     if matches!(
         f.kind,
-        tracedraw_core::FountainKind::Radial | tracedraw_core::FountainKind::Square
+        tracedraw_core::FountainKind::Radial
+            | tracedraw_core::FountainKind::Square
+            | tracedraw_core::FountainKind::Diamond
     ) {
         let (ev, kv) = (*e - *s, *k - *s);
         let at = |u: f64, v: f64| view.to_screen(*s + ev * u + kv * v);
@@ -2129,6 +2185,8 @@ fn draw_fountain_handles(app: &App, painter: &Painter) {
                     at(a.cos(), a.sin())
                 })
                 .collect()
+        } else if f.kind == tracedraw_core::FountainKind::Diamond {
+            vec![at(1.0, 0.0), at(0.0, 1.0), at(-1.0, 0.0), at(0.0, -1.0), at(1.0, 0.0)]
         } else {
             vec![
                 at(1.0, 1.0),
@@ -3013,6 +3071,20 @@ pub fn transform_outline_paths(app: &App, s: &tracedraw_core::Shape, t: Affine) 
     let mut paths = Vec::new();
     match app.live_frame(s.id, t) {
         Some(live) => paths.push(live.outline.clone()),
+        // A paragraph text too long to flow anew at each step: the frame
+        // follows alone and the text flows on release. Its letters
+        // scaled with the frame showed the text squashed or stretched,
+        // as the release does not make it (#5828).
+        None if app.resizes_text_frame(s.id, t) => match moved.text_frame_corners() {
+            Some(c) => paths.push(BezPath::from_vec(vec![
+                tracedraw_core::geometry::PathEl::MoveTo(c[0]),
+                tracedraw_core::geometry::PathEl::LineTo(c[1]),
+                tracedraw_core::geometry::PathEl::LineTo(c[2]),
+                tracedraw_core::geometry::PathEl::LineTo(c[3]),
+                tracedraw_core::geometry::PathEl::ClosePath,
+            ])),
+            None => paths.push(s.page_path_after(t)),
+        },
         None if holds_outline_warp(&moved) => warped_outlines(&moved, &mut paths),
         None => paths.push(s.page_path_after(t)),
     }
@@ -3239,6 +3311,14 @@ fn draw_clip_frame_outline(app: &App, painter: &Painter, preview: Option<Affine>
 }
 
 fn draw_selection(app: &App, painter: &Painter, preview: Option<Affine>) {
+    if app
+        .curve
+        .as_ref()
+        .and_then(|curve| curve.continues)
+        .is_some()
+    {
+        return;
+    }
     let shapes = app.selected_rc();
     if shapes.is_empty() {
         return;

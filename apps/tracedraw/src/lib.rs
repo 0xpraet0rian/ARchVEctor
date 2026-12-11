@@ -174,6 +174,7 @@ mod input_method_tests;
 mod small_requests_tests;
 #[cfg(test)]
 mod av_cdr_pick_tests;
+mod requests_1211_tests;
 #[cfg(test)]
 mod stress_tests;
 #[cfg(not(target_arch = "wasm32"))]
@@ -184,6 +185,7 @@ mod join_tool;
 mod freehand_reshape;
 mod kind_nodes;
 mod knife;
+mod last_style;
 mod lens;
 mod live_fill_pick;
 mod live_guides;
@@ -244,14 +246,21 @@ mod cut_tools;
 mod pick_drag_tests;
 mod picture_mosaic;
 mod picture_plates;
+mod pixel_actions;
 mod pixel_adjust;
+mod pixel_brush;
 mod pixel_edit;
 mod pixel_edit_app;
+mod pixel_files;
+mod pixel_fill;
+mod pixel_history;
 mod pixel_keep;
 mod pixel_light;
 mod pixel_liquify;
 mod pixel_ops;
 mod pixel_paint;
+mod pixel_panels;
+mod pixel_quad;
 mod pixel_spray;
 mod pixel_style;
 mod pixel_surface;
@@ -286,6 +295,8 @@ mod scripting;
 mod segment_delete;
 mod select_region;
 mod select_same;
+mod underbase;
+mod quick_cmds;
 mod select_similar;
 mod slices;
 mod settings;
@@ -332,6 +343,7 @@ mod spreadsheet_editor;
 mod spreadsheet_import;
 mod table;
 mod table_clipboard;
+mod html_table;
 mod table_external;
 mod table_graphics;
 mod master_pages;
@@ -1470,6 +1482,8 @@ impl eframe::App for Shell {
         app.refresh_callouts();
         // Live area objects follow their outlines (#5435).
         app.refresh_live_areas();
+        // The text fields show the text at the caret of a table cell.
+        app.sync_text_bar_from_cell();
         // Blends follow their end objects.
         app.refresh_blends();
         // Live fits follow their paths and objects.

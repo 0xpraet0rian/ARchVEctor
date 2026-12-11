@@ -664,6 +664,14 @@ pub enum Drag {
     },
     /// Dragging a selection across the text being edited (Text tool).
     TextSelect,
+    /// Dragging the selected characters `range` of the text being edited
+    /// to the place `to` in it (#5609); `moved` once the pointer left
+    /// the press.
+    TextMove {
+        range: (usize, usize),
+        to: usize,
+        moved: bool,
+    },
     /// Dragging a paragraph text frame (Text tool).
     TextFrame {
         start: Point,
@@ -1392,6 +1400,10 @@ pub struct App {
     /// The point the last files were dropped at and where the next file
     /// of that drop starts, when Options lines dropped files up (#5261).
     pub drop_row: Option<(Point, f64)>,
+    /// Files dropped with one that asks a question first (how to read a
+    /// PDF's text, which pages): each waits its turn, so the answer does
+    /// not lose the others (#5883).
+    pub drop_queue: std::collections::VecDeque<(PathBuf, crate::drop_files::DropOn, Option<Point>)>,
     /// A file drag over the window, to tell a drop or a leave that never
     /// reached the program on Windows (#2686).
     pub file_drag: crate::drop_files::FileDrag,
@@ -1448,6 +1460,9 @@ pub struct App {
     /// selection still equals it, shaping and joining take the bottom-most
     /// object as their target instead of the one selected last.
     pub marquee_selection: Option<Vec<tracedraw_core::ShapeId>>,
+    /// The object selected last (#5665): new objects take its fill and
+    /// outline with Options > Edit > that option on.
+    pub style_source: Option<tracedraw_core::ShapeId>,
     /// The engine revision clones were last brought up to date at (see
     /// `object_clone.rs`).
     pub clone_sync_revision: u64,
@@ -1931,6 +1946,18 @@ pub struct App {
     /// it was made for.
     pub straight_text_doc:
         std::cell::RefCell<Option<(u64, ShapeId, std::rc::Rc<tracedraw_core::Document>)>>,
+    /// The canvas background while an open B-spline is being extended.
+    pub(crate) spline_preview_background:
+        std::cell::RefCell<Option<crate::canvas::SplinePreviewBackground>>,
+    /// Set by `constrain_held`: Shift alone holds the curve's next
+    /// segment straight, so the step is 45 degrees (#5774).
+    pub constrain_straight: std::cell::Cell<bool>,
+    /// The misspelled-word underlines of every text on the page (#5822),
+    /// kept for the drawing, revision, page and text being typed.
+    #[allow(clippy::type_complexity)]
+    pub page_spelling_marks: std::cell::RefCell<
+        Option<((u64, u64, tracedraw_core::PageId, Option<ShapeId>), std::rc::Rc<Vec<(Point, Point, f64)>>)>,
+    >,
     /// Bitmaps > Edit Inside: the picture whose pixels are being edited
     /// in place (see pixel_edit_app.rs).
     pub pixel_edit: Option<Box<crate::pixel_edit_app::PixelEdit>>,
@@ -2037,6 +2064,9 @@ pub struct App {
     pub print_range_applied: Option<(usize, String, usize, u32)>,
     pub preview_selected_only: bool,
     pub page_sorter: bool,
+    /// Page Overview: the pages picked with Ctrl+click to move or copy
+    /// together (#5721).
+    pub overview_picked: Vec<tracedraw_core::PageId>,
     /// View > Multipage View: every page laid out beside the current one.
     pub multipage: bool,
     /// Objects of the facing page brought onto the current page to be
@@ -2046,6 +2076,9 @@ pub struct App {
     pub spread_adopted: Vec<crate::multipage::Adopted>,
     /// The wheel zoom still gliding (#1648).
     pub zoom_glide: crate::view_motion::ZoomGlide,
+    /// "Center mouse when zooming with the mouse wheel": where the pointer
+    /// was and where it was sent, until the system has moved it (#5839).
+    pub wheel_warp: Option<(Pos2, Pos2)>,
     /// Help > Benchmark: the run going on or just finished.
     pub benchmark: crate::ui::benchmark::Bench,
     /// The pan's slide after a flick (#831).
@@ -2422,6 +2455,11 @@ pub struct App {
     /// Space by rows and columns: the gap between columns and between
     /// rows, mm, edge to edge (#5180).
     pub rows_columns_gap: [f64; 2],
+    /// Space by rows and columns being previewed (#5437): the drawing's
+    /// revision right after the step that shows it, so a change of gap
+    /// takes that step back before making the new one, and Cancel takes
+    /// it back for good.
+    pub rows_columns_preview: Option<u64>,
     /// The last Distribute button used with a set spacing and the
     /// selection it spread: changing the spacing then spreads it again,
     /// live (`align_docker::GapLive`).
@@ -2786,6 +2824,10 @@ pub struct App {
     /// changes made outside [`App::run`] (the property bar's outline
     /// width, the Shape tool's nodes) refit them once a frame (#5435).
     pub live_areas_checked: u64,
+    /// The cell, caret and state of the drawing the text fields were
+    /// last read from while a table cell is edited (see
+    /// [`App::sync_text_bar_from_cell`]).
+    pub cell_bar_read: Option<(ShapeId, (u32, u32), usize, usize, u64)>,
     /// The live fill a Ctrl+click chose (#4300): its group and its index
     /// among the group's fills ([`crate::live_fill_pick`]).
     pub live_fill_pick: Option<(ShapeId, usize)>,
@@ -3063,6 +3105,8 @@ pub enum DockerTab {
     Effects,
     Macros,
     PrintMerge,
+    /// The TraceCut tools, each opening its own window (#5823).
+    TraceCut,
     /// The image editing mode's panels (Bitmaps > Edit Inside): kept out
     /// of [`DockerTab::ALL`], shown only in that mode.
     PixelLayers,
@@ -3073,6 +3117,11 @@ pub enum DockerTab {
     PixelImage,
     PixelHistogram,
     PixelHints,
+    PixelNavigator,
+    PixelHistory,
+    PixelChannels,
+    PixelColor,
+    PixelInfo,
     /// A window of another program docked as a panel
     /// (external_panel.rs): kept out of [`DockerTab::ALL`] and the menus,
     /// opened only by that program.
@@ -3081,8 +3130,11 @@ pub enum DockerTab {
 
 impl DockerTab {
     /// The image editing mode's panels, in Window > Panels order there.
-    pub const PIXEL: [DockerTab; 8] = [
+    pub const PIXEL: [DockerTab; 13] = [
         DockerTab::PixelHints,
+        DockerTab::PixelNavigator,
+        DockerTab::PixelColor,
+        DockerTab::PixelInfo,
         DockerTab::PixelLayers,
         DockerTab::PixelEffects,
         DockerTab::PixelSelection,
@@ -3090,9 +3142,11 @@ impl DockerTab {
         DockerTab::PixelDistort,
         DockerTab::PixelImage,
         DockerTab::PixelHistogram,
+        DockerTab::PixelChannels,
+        DockerTab::PixelHistory,
     ];
 
-    pub const ALL: [DockerTab; 57] = [
+    pub const ALL: [DockerTab; 58] = [
         DockerTab::Arve,
         DockerTab::Properties,
         DockerTab::Objects,
@@ -3150,6 +3204,7 @@ impl DockerTab {
         DockerTab::Effects,
         DockerTab::Macros,
         DockerTab::PrintMerge,
+        DockerTab::TraceCut,
     ];
 
     /// Window > Panels, in groups divided by separators (the object
@@ -3198,7 +3253,7 @@ impl DockerTab {
             DockerTab::ColorStyles,
             DockerTab::FillGallery,
         ],
-        &[DockerTab::Arve, DockerTab::Shelf, DockerTab::Links],
+        &[DockerTab::Arve, DockerTab::Shelf, DockerTab::Links, DockerTab::TraceCut],
         &[
             DockerTab::Undo,
             DockerTab::Hints,
@@ -3287,6 +3342,7 @@ impl DockerTab {
             DockerTab::Macros => "docker.macros",
             DockerTab::Effects => "docker.effects",
             DockerTab::PrintMerge => "docker.print_merge",
+            DockerTab::TraceCut => "docker.tracecut",
             DockerTab::PixelLayers => "pixel.section.layers",
             DockerTab::PixelSelection => "pixel.section.selection",
             DockerTab::PixelRetouch => "pixel.section.retouch",
@@ -3295,6 +3351,11 @@ impl DockerTab {
             DockerTab::PixelImage => "pixel.section.picture",
             DockerTab::PixelHistogram => "pixel.section.histogram",
             DockerTab::PixelHints => "pixel.section.hints",
+            DockerTab::PixelNavigator => "pixel.section.navigator",
+            DockerTab::PixelHistory => "pixel.section.history",
+            DockerTab::PixelChannels => "pixel.section.channels",
+            DockerTab::PixelColor => "pixel.section.color",
+            DockerTab::PixelInfo => "pixel.section.info",
             DockerTab::External => "docker.external_panel",
         }
     }
@@ -3837,6 +3898,7 @@ impl App {
             clipboard: None,
             drop_question: Vec::new(),
             drop_row: None,
+            drop_queue: std::collections::VecDeque::new(),
             file_drag: Default::default(),
             // Duplicate leaves the copy in place, ready to be moved,
             // scaled or turned; the next one repeats that (#1494).
@@ -3858,6 +3920,7 @@ impl App {
             corners_together: true,
             rect_corners_selected: Vec::new(),
             marquee_selection: None,
+            style_source: None,
             clone_sync_revision: 0,
             ellipse_arc: None,
             line_arc: false,
@@ -4067,6 +4130,9 @@ impl App {
             symmetry_doc: Default::default(),
             symbol_live_doc: Default::default(),
             straight_text_doc: Default::default(),
+            spline_preview_background: Default::default(),
+            constrain_straight: Default::default(),
+            page_spelling_marks: Default::default(),
             pixel_edit: None,
             pixel_opts: Default::default(),
             pixel_kept: Default::default(),
@@ -4108,9 +4174,11 @@ impl App {
             print_range_applied: None,
             preview_selected_only: false,
             page_sorter: false,
+            overview_picked: Vec::new(),
             multipage: false,
             spread_adopted: Vec::new(),
             zoom_glide: Default::default(),
+            wheel_warp: None,
             benchmark: Default::default(),
             pan_inertia: Default::default(),
             font_sampler: Default::default(),
@@ -4295,6 +4363,7 @@ impl App {
             distribute_gap: 1.0,
             key_object: None,
             rows_columns_gap: [5.0, 5.0],
+            rows_columns_preview: None,
             distribute_last: None,
             gap_live: None,
             lens: Default::default(),
@@ -4420,6 +4489,7 @@ impl App {
             area_fill_live: false,
             live_area_sig: None,
             live_areas_checked: 0,
+            cell_bar_read: None,
             live_fill_pick: None,
             area_fill_guides: false,
             mesh_rows: 2,
@@ -8004,6 +8074,9 @@ impl App {
             self.selected_layers.clear();
         }
         self.selection = ids;
+        if let [id] = self.selection.as_slice() {
+            self.style_source = Some(*id);
+        }
         self.shadow_picked = None;
         self.marquee_selection = None;
         self.rotate_mode = false;
@@ -8073,6 +8146,7 @@ impl App {
         let mut shape = Shape::new(id, kind);
         // The fill and outline of its kind (Default Properties).
         self.doc().defaults.apply_to(&mut shape);
+        self.take_last_style(&mut shape);
         style(&mut shape);
         self.run(Command::AddShape { layer, shape });
         // Drawn while a symmetry is edited: part of it.
@@ -8596,6 +8670,7 @@ impl App {
         let id = self.engine.new_shape_id();
         let mut shape = Shape::new(id, last.clone());
         self.doc().defaults.apply_to(&mut shape);
+        self.take_last_style(&mut shape);
         let mut kinds = prior.into_iter().map(|path| ShapeKind::Path {
             path,
             closed: false,
@@ -10900,7 +10975,7 @@ impl App {
             && opened_read.is_none()
             && !(ext == "cdr" && self.open_damaged_anyway)
         {
-            let from = if ext == "tdraw" {
+            let from = if ext == "tdraw" && !self.settings.progress_every_file {
                 crate::opening::BACKGROUND_FROM
             } else {
                 0
@@ -11711,7 +11786,10 @@ impl App {
             } else {
                 std::borrow::Cow::Borrowed(&*carried)
             };
-            if progress && self.save_on_worker && crate::saving::is_large(&path, &doc) {
+            if progress
+                && self.save_on_worker
+                && (self.settings.progress_every_file || crate::saving::is_large(&path, &doc))
+            {
                 let state = (self.engine.instance(), self.engine.revision());
                 let copy = doc.into_owned();
                 match crate::saving::Saving::start(path.clone(), copy, version, state) {
@@ -13505,8 +13583,9 @@ impl App {
     }
 
     /// Import a text document (TXT, RTF, DOCX) as a paragraph text frame
-    /// filling the page inside 20 mm margins, or the document's own
-    /// margins when it gives them (DOCX). A text longer than the page
+    /// as wide as the page inside 20 mm margins, or the document's own
+    /// margins when it gives them (DOCX), and as tall as its lines (#5828).
+    /// A text longer than the page
     /// goes on over new pages after the current one, of its size, in
     /// frames linked one to the next; a page break of the file starts a
     /// new page (#4780). One undo step.
@@ -13548,6 +13627,29 @@ impl App {
                 };
                 for f in &mut frames {
                     f.name = name.clone();
+                }
+                // A text that fits on the page comes in a frame as tall as
+                // its lines, its top edge where the page's text starts,
+                // not a frame filling the page below it (#5828).
+                if let [only] = frames.as_mut_slice() {
+                    if let ShapeKind::Text {
+                        spans,
+                        origin,
+                        frame: Some(frame),
+                        align,
+                        para,
+                        ..
+                    } = &mut only.kind
+                    {
+                        if let Some((o, f)) =
+                            crate::text_frames::grown_frame(spans, *origin, *frame, *align, para)
+                        {
+                            if f.height < frame.height {
+                                *origin = o;
+                                *frame = f;
+                            }
+                        }
+                    }
                 }
                 let first = frames.remove(0);
                 let first_id = first.id;
@@ -13890,7 +13992,16 @@ impl App {
             self.fit_pending = true;
             return;
         };
-        self.view.fit_tight(b, self.canvas_rect);
+        let margin = self.fit_margin();
+        self.view.fit_with_margin(b, self.canvas_rect, margin);
+    }
+
+    /// The edge Zoom to Fit and Zoom to Selection leave round what they
+    /// show: thin, but wide enough for the selection handles, which
+    /// stand outside the selection box (#5717: with everything selected,
+    /// the window's edge cut the corner handles in half).
+    pub fn fit_margin(&self) -> f32 {
+        crate::view::TIGHT_FIT_MARGIN.max(self.handle_offset() + self.handle_size() / 2.0 + 2.0)
     }
 
     /// The bounds of what the current page draws: its objects with their
@@ -13918,7 +14029,8 @@ impl App {
     pub fn zoom_to_selection(&mut self) {
         self.note_view_step(crate::view_steps::ViewStep::FitSelection);
         if let Some(b) = self.selection_bounds() {
-            self.view.fit_tight(b, self.canvas_rect);
+            let margin = self.fit_margin();
+            self.view.fit_with_margin(b, self.canvas_rect, margin);
         }
     }
 
@@ -14483,6 +14595,7 @@ pub fn fill_description(fill: &Fill) -> String {
             tracedraw_core::FountainKind::Radial => tr("fill.radial_fountain"),
             tracedraw_core::FountainKind::Conical => tr("fill.conical_fountain"),
             tracedraw_core::FountainKind::Square => tr("fill.square_fountain"),
+            tracedraw_core::FountainKind::Diamond => tr("fill.diamond_fountain"),
             tracedraw_core::FountainKind::Shaped => tr("fill.shaped_fountain"),
             tracedraw_core::FountainKind::Points => tr("fill.points_fountain"),
         },

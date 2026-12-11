@@ -397,6 +397,18 @@ pub struct Settings {
     /// The Objects panel lists a layer collapsed the first time it shows
     /// it (#4640).
     pub objects_layers_start_collapsed: bool,
+    /// Objects panel: only the layers listed, their objects hidden, as
+    /// if every layer were collapsed (#5800). Off at first.
+    #[serde(default)]
+    pub objects_layers_only: bool,
+    /// Page Overview: how the pages are laid out (#5721). A grid at
+    /// first, as before.
+    #[serde(default)]
+    pub page_overview_layout: PageOverviewLayout,
+    /// Page Overview: the space between the pages, interface points
+    /// (#5721).
+    #[serde(default = "default_page_overview_gap")]
+    pub page_overview_gap: f32,
     /// Nudge distances kept in the list beside the Nudge field, mm (#4797).
     pub nudge_presets_mm: Vec<f64>,
     pub duplicate_offset_mm: [f64; 2],
@@ -650,6 +662,22 @@ pub struct Settings {
     /// and a double click typing one. Off at first.
     #[serde(default)]
     pub value_bars: bool,
+    /// Customization > Appearance > Sliders beside number boxes (#5712):
+    /// a number box with limits gets a slider track after it, marked at
+    /// its ends, its quarters and zero. Off at first.
+    #[serde(default)]
+    pub graduated_sliders: bool,
+    /// Customization > Appearance > Help strip at the bottom of the
+    /// drawing (#5713): what the active tool or the control pointed at
+    /// does, on a see-through line over the drawing's foot. Off at first.
+    #[serde(default)]
+    pub help_strip: bool,
+    /// Options > Edit > Bitmap effect settings in a window of their own
+    /// (#5714): an effect's settings float apart from the Effects docker,
+    /// leave the docker in front as it was, and stay open after Apply
+    /// until closed. Off at first.
+    #[serde(default)]
+    pub fx_window: bool,
     /// Customization > Appearance > Leaner drawing tools' bar (#5358):
     /// the Freehand, Bezier, Pen and other curve tools' property bar
     /// leaves out the page's controls (size, units, nudge) when nothing
@@ -834,6 +862,33 @@ pub struct Settings {
     /// of what it holds, past its edge too (#3804). Off hides them.
     #[serde(default = "default_true")]
     pub clip_contents_outline: bool,
+    /// Options > Display: Wireframe draws each layer's objects in the
+    /// colour given to the layer in Layer Properties (#5799). Off at
+    /// first: all black.
+    #[serde(default)]
+    pub wire_layer_colors: bool,
+    /// Guidelines panel: the types side by side and every guideline
+    /// listed under a heading for its type (#5838). Off at first: a list
+    /// of types, and the guidelines of the type chosen.
+    #[serde(default)]
+    pub guides_grouped: bool,
+    /// Every drawing saved or opened shows its progress window at once,
+    /// read and written on a worker thread whatever its size (#5781).
+    /// Off at first: only large files, after a moment.
+    #[serde(default)]
+    pub progress_every_file: bool,
+    /// Options > Customization > Commands: Ctrl+W closes the drawing and
+    /// Ctrl+Q exits (#5853); Refresh Window moves to Ctrl+F5 and Convert
+    /// to Curves to Alt+Shift+C. Off at first: the keys stay as they were.
+    /// Turning it on or off adds or takes away those keys among the user's
+    /// own (`crate::shortcuts::set_close_quit_keys`).
+    #[serde(default)]
+    pub close_quit_keys: bool,
+    /// Transformations > Size: Scale by a measure (#5880), a length of
+    /// the selection given and the length it is to become, the selection
+    /// scaled in proportion. Off at first: the page as it was.
+    #[serde(default)]
+    pub size_by_measure: bool,
     /// Options > Display: pictures drawn larger than their pixels are
     /// smoothed on screen (#4989). Off shows each pixel as a hard-edged
     /// square, for tracing low-resolution artwork; exports keep smoothing.
@@ -1125,6 +1180,13 @@ pub struct Settings {
     /// Behind buttons. Off by default.
     #[serde(default)]
     pub lean_property_bar: bool,
+    /// Options > Edit: with text selected by the Pick tool the property
+    /// bar shows the text fields first and the object fields after them,
+    /// so the font, size and style controls keep their place when the
+    /// text goes into editing (#5536). Off by default: the object fields
+    /// come first, as before.
+    #[serde(default)]
+    pub text_fields_first: bool,
     /// Options > Edit: the Pattern Along Path panel also shows the brush
     /// settings (#5233): ends kept when stretched, scattered copies and
     /// sides fitted from corner to corner. Off by default.
@@ -1136,11 +1198,12 @@ pub struct Settings {
     /// (#5373). Off by default.
     #[serde(default)]
     pub curves_with_copies: bool,
-    /// Options > Display: the Crop tool's pointer over a handle of the
-    /// crop area shows the resize arrows of the way it drags. Off by
-    /// default (#4918).
+    /// Options > Display: the Crop tool's pointer keeps its crosshair over
+    /// a handle of the crop area. Off by default: the handles show the
+    /// resize arrows of the way they drag, as the Pick tool's do (#5833;
+    /// the arrows were an option before, #4918).
     #[serde(default)]
-    pub crop_handle_arrows: bool,
+    pub crop_handle_crosshair: bool,
     /// Options > Display: the Shape Builder's pointer shows a minus in
     /// place of its plus while a drag would take the parts away (Alt, or
     /// the Delete mode). Off by default (#4934).
@@ -1433,6 +1496,15 @@ pub struct Settings {
     /// from before it came (once; closed after, it stays closed).
     #[serde(default)]
     pub pixel_hints_added: bool,
+    /// The image editing mode's Navigator, Color, Info, Channels and
+    /// History panels were put with the panels left from before they
+    /// came (once).
+    #[serde(default)]
+    pub pixel_panels_added: bool,
+    /// The image editing mode's rulers, grids, guides and colours as
+    /// they were left.
+    #[serde(default)]
+    pub pixel_view: crate::pixel_panels::ViewPrefs,
     /// The image editing mode's layers stay after Finish while the
     /// drawing is open: Edit Inside on the picture again opens them
     /// (#4112). Turned off, they go and their memory is freed.
@@ -1442,6 +1514,15 @@ pub struct Settings {
     /// drawing's file too (#4112), off by default: the file grows.
     #[serde(default)]
     pub pixel_save_layers: bool,
+    /// The brushes saved in the image editing mode (name and settings).
+    #[serde(default)]
+    pub pixel_brushes: Vec<crate::pixel_brush::BrushPreset>,
+    /// The image editing mode's recorded actions (File > Actions).
+    #[serde(default)]
+    pub pixel_actions: Vec<crate::pixel_actions::PixelAction>,
+    /// The last settings of File > Export Image in the image editing mode.
+    #[serde(default)]
+    pub pixel_export: crate::pixel_files::ExportOpts,
     /// The font lists' fonts used last, newest first.
     #[serde(default)]
     pub recent_fonts: Vec<String>,
@@ -1630,6 +1711,47 @@ pub struct Settings {
     /// colours the outline.
     #[serde(default)]
     pub eyedropper_outline_click: bool,
+    /// Options > Edit: the Color Eyedropper reads an object's own
+    /// colour through the see-through objects and pictures lying over
+    /// it, instead of the mix the drawing shows there (#5661). Off at
+    /// first.
+    #[serde(default)]
+    pub eyedropper_through_transparency: bool,
+    /// Options > Edit: a new object takes the fill and outline of the
+    /// object selected last instead of the default ones (#5665). Off at
+    /// first.
+    #[serde(default)]
+    pub new_objects_take_last_style: bool,
+    /// Options > Edit: Enter, with nothing for it to finish, opens the
+    /// Options page of the tool in use (#5667). Off at first.
+    #[serde(default)]
+    pub enter_opens_tool_options: bool,
+    /// Options > Edit: the Text tool's key, with one text selected, goes
+    /// into that text with the caret after its last character (#5581).
+    /// Off at first.
+    #[serde(default)]
+    pub text_key_edits_selected_text: bool,
+    /// Options > Edit: while a text is edited, its selected characters
+    /// are dragged to another place in it (#5609). Off at first.
+    #[serde(default)]
+    pub drag_selected_text: bool,
+    /// Options > Edit: Ctrl+A with objects selected first takes every
+    /// object of the page of the same kinds; a second Ctrl+A takes all
+    /// (#5441). Off at first.
+    #[serde(default)]
+    pub select_all_same_kind_first: bool,
+    /// Align and Distribute: Space by rows and columns previews while
+    /// the gaps change, with Apply, OK and Cancel (#5437). Off at first.
+    #[serde(default)]
+    pub rows_columns_live: bool,
+    /// Options > Display: the status bar shows the area the selected
+    /// objects cover and the area of their boxes (#5508). Off at first.
+    #[serde(default)]
+    pub status_area: bool,
+    /// The colour Text > Highlight puts behind characters, the one used
+    /// last (#5619).
+    #[serde(default = "crate::quick_cmds::default_highlight")]
+    pub highlight_color: tracedraw_core::Color,
     /// The Color Eyedropper hands over to the Pick tool once a colour it
     /// sampled went onto the selected objects ("Pick tool after applying
     /// to the selection" on its bar, #3995).
@@ -2349,6 +2471,10 @@ pub struct PalettePrefs {
     /// A right click on a swatch sets the outline colour (off: it opens
     /// the palette menu).
     pub right_click_outline: bool,
+    /// With the Area Fill tool chosen, a click on a swatch gives the tool
+    /// its fill colour and a right click its outline colour (#5881),
+    /// instead of colouring the selection. Off at first.
+    pub area_fill_colors: bool,
     /// The "No Color" well at the start of the palette.
     pub show_no_color: bool,
     /// The document palette row under the default palette.
@@ -2584,6 +2710,7 @@ impl Default for PalettePrefs {
         PalettePrefs {
             auto_update_document: true,
             right_click_outline: true,
+            area_fill_colors: false,
             show_no_color: true,
             show_document: true,
             show_palette: true,
@@ -3276,6 +3403,11 @@ pub struct SpellingPrefs {
     /// their text is typed, with suggestions on the right click (#4539).
     /// Off by default.
     pub underline_misspelled: bool,
+    /// With the underline on, every text on the page shows it, with any
+    /// tool, not only the text being typed (#5822). On screen only. Off
+    /// by default.
+    #[serde(default)]
+    pub underline_every_text: bool,
     /// A folder of Hunspell dictionaries besides TraceDraw's own.
     pub dictionary_folder: Option<PathBuf>,
     /// The dictionaries switched off, by name (`pt_BR`).
@@ -3411,6 +3543,9 @@ impl Default for Settings {
             super_nudge_mm: default_super_nudge(),
             nudge_presets_mm: Vec::new(),
             objects_layers_start_collapsed: false,
+            objects_layers_only: false,
+            page_overview_layout: PageOverviewLayout::Grid,
+            page_overview_gap: default_page_overview_gap(),
             font_list_grow: [0.0, 0.0],
             font_list_show_text: false,
             micro_nudge_mm: default_micro_nudge(),
@@ -3463,6 +3598,11 @@ impl Default for Settings {
             live_transform_preview: false,
             transform_outline_over_objects: true,
             clip_contents_outline: true,
+            wire_layer_colors: false,
+            guides_grouped: false,
+            progress_every_file: false,
+            close_quit_keys: false,
+            size_by_measure: false,
             smooth_bitmaps: true,
             symbols_in_place: false,
             clip_frame_outline: false,
@@ -3529,9 +3669,10 @@ impl Default for Settings {
             opentype_previews: false,
             copy_target_pointer: false,
             lean_property_bar: false,
+            text_fields_first: false,
             pattern_brush: false,
             curves_with_copies: false,
-            crop_handle_arrows: false,
+            crop_handle_crosshair: false,
             builder_minus_cursor: false,
             one_transparency_tool: false,
             live_draw_size: false,
@@ -3617,6 +3758,9 @@ impl Default for Settings {
             properties_compact: false,
             propbar_names_above: false,
             value_bars: false,
+            graduated_sliders: false,
+            help_strip: false,
+            fx_window: false,
             drawing_bar_compact: false,
             node_bar_one_transparency: false,
             show_splash: true,
@@ -3654,8 +3798,13 @@ impl Default for Settings {
             dockers: None,
             pixel_dockers: None,
             pixel_hints_added: false,
+            pixel_panels_added: false,
+            pixel_view: Default::default(),
             pixel_keep_layers: true,
             pixel_save_layers: false,
+            pixel_brushes: Vec::new(),
+            pixel_actions: Vec::new(),
+            pixel_export: Default::default(),
             recent_fonts: Vec::new(),
             font_filter_open: false,
             font_english_names: true,
@@ -3705,6 +3854,15 @@ impl Default for Settings {
             show_text_frames: true,
             eyedropper_sample_after_apply: false,
             eyedropper_outline_click: false,
+            eyedropper_through_transparency: false,
+            new_objects_take_last_style: false,
+            enter_opens_tool_options: false,
+            text_key_edits_selected_text: false,
+            drag_selected_text: false,
+            select_all_same_kind_first: false,
+            rows_columns_live: false,
+            status_area: false,
+            highlight_color: crate::quick_cmds::default_highlight(),
             eyedropper_pick_after_apply: false,
             path_tick_snap: false,
             path_text_centre_snap: false,
@@ -5433,4 +5591,36 @@ pub struct ResampleLast {
 
 fn default_new_miter_limit() -> f64 {
     5.0
+}
+
+/// How Page Overview lays out the pages (#5721).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum PageOverviewLayout {
+    /// Rows that wrap at the window's edge, as before.
+    #[default]
+    Grid,
+    /// One page under the other.
+    Vertical,
+    /// One page beside the other, in one row.
+    Horizontal,
+}
+
+impl PageOverviewLayout {
+    pub const ALL: [PageOverviewLayout; 3] = [
+        PageOverviewLayout::Grid,
+        PageOverviewLayout::Vertical,
+        PageOverviewLayout::Horizontal,
+    ];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            PageOverviewLayout::Grid => "page_overview.grid",
+            PageOverviewLayout::Vertical => "page_overview.vertical",
+            PageOverviewLayout::Horizontal => "page_overview.horizontal",
+        }
+    }
+}
+
+fn default_page_overview_gap() -> f32 {
+    12.0
 }
