@@ -319,6 +319,7 @@ begin
       $54: Result := 'lo';
       $2A: Result := 'vi';
       $22: Result := 'uk';
+      $12: Result := 'ko';
     else
       Result := '';
     end;
@@ -373,6 +374,7 @@ begin
   AddAppLanguage('vi', 'Tiếng Việt');
   AddAppLanguage('eo', 'Esperanto');
   AddAppLanguage('uk', 'Українська');
+  AddAppLanguage('ko', '한국어');
   SystemCode := AppLanguageForLangId(GetUILanguage);
   if SystemCode = '' then
     SystemCode := 'en';

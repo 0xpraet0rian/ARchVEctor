@@ -34,6 +34,18 @@ pub(crate) const RELEASES: &[Release] = &[
         body: "welcome.news.v1_0_1_body",
     },
     Release {
+        version: "0.60.2",
+        date: "2026-12-13",
+        title: "welcome.news.v0_60_2_title",
+        body: "welcome.news.v0_60_2_body",
+    },
+    Release {
+        version: "0.60.1",
+        date: "2026-12-11",
+        title: "welcome.news.v0_60_1_title",
+        body: "welcome.news.v0_60_1_body",
+    },
+    Release {
         version: "0.60.0",
         date: "2026-12-10",
         title: "welcome.news.v0_60_0_title",
@@ -74,18 +86,6 @@ pub(crate) const RELEASES: &[Release] = &[
         date: "2026-12-01",
         title: "welcome.news.v0_55_1_title",
         body: "welcome.news.v0_55_1_body",
-    },
-    Release {
-        version: "0.55.0",
-        date: "2026-12-01",
-        title: "welcome.news.v0_55_0_title",
-        body: "welcome.news.v0_55_0_body",
-    },
-    Release {
-        version: "0.54.1",
-        date: "2026-11-30",
-        title: "welcome.news.v0_54_1_title",
-        body: "welcome.news.v0_54_1_body",
     },
 ];
 
