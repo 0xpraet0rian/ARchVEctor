@@ -1360,14 +1360,11 @@ pub(crate) fn parse_document_kept_data(
                 Some(t) if t & 0x0f == 0x0a => {
                     layer.visible = !layer.shapes.is_empty() && !ctx.layer_hidden(lc);
                     layer.printable = false;
-                    // What lies on the master page's guides layer shows in
-                    // the guidelines' colour, as the file's program draws
-                    // it (a grid and its diagonals kept there show blue).
-                    // Artwork on a page's own guides layer keeps its look
-                    // (#4331).
-                    if is_master && has_pages {
-                        guide_coloured_outlines(&mut layer.shapes, doc.metadata.guides.color);
-                    }
+                    // What lies on a guides layer, the master page's or a
+                    // page's own, shows in the guidelines' colour, as the
+                    // file's program draws it (a grid and its diagonals,
+                    // the dimension lines kept there, show blue).
+                    guide_coloured_outlines(&mut layer.shapes, doc.metadata.guides.color);
                 }
                 _ => layer.visible = !ctx.layer_hidden(lc),
             }
@@ -5355,6 +5352,26 @@ impl<'a> Ctx<'a> {
     }
 
     /// `obj `: one object, built from its `loda` (attributes) and `trfd`.
+    /// The fill transform an object keeps in the `ftil` chunk beside its
+    /// `loda`: six doubles, two rows of a 2 by 3 matrix, the identity when the fill
+    /// is placed as it is. A vector pattern scaled to a fifth of its
+    /// drawing's size and turned over (a hatch kept as a pattern) stores
+    /// that here (a = 0.2399, d = -0.2399).
+    fn fill_transform(&self, oc: &Chunk) -> Option<[f64; 6]> {
+        let lgob = oc.children.iter().find(|k| k.list_type == Some(*b"lgob"))?;
+        let ftil = lgob.children.iter().find(|k| k.is(b"ftil"))?;
+        let d = self.data(ftil);
+        if d.len() < 48 {
+            return None;
+        }
+        let mut r = self.reader(d);
+        let mut t = [0.0; 6];
+        for v in &mut t {
+            *v = r.f64()?;
+        }
+        t.iter().all(|v| v.is_finite()).then_some(t)
+    }
+
     fn read_object(
         &mut self,
         oc: &Chunk,
@@ -5928,6 +5945,9 @@ impl<'a> Ctx<'a> {
             };
         }
         shape.fill = fill;
+        if let Some(t) = self.fill_transform(oc) {
+            apply_vector_pattern_transform(&mut shape.fill, t);
+        }
         // Version 16+: a fountain's colours with their own transparency
         // (#3866): the alphas are in the style string only.
         if let (Fill::Fountain(f), Some(alphas)) = (
@@ -8570,6 +8590,44 @@ fn ole_link_storage(ctx: &Ctx, oc: &Chunk) -> Option<String> {
     r.skip(4);
     let n = r.u32()?;
     Some(format!("Embedding {n}"))
+}
+
+/// A vector pattern placed by an object's fill transform: the tile is
+/// the drawing's size times the scale, and a negative scale turns the
+/// drawing over inside its tile. Turns and slants, and where the tiles
+/// start, are not read yet.
+fn apply_vector_pattern_transform(fill: &mut Fill, t: [f64; 6]) {
+    let Fill::Pattern(tracedraw_core::style::Pattern::Vector {
+        shapes,
+        tile,
+        placement,
+    }) = fill
+    else {
+        return;
+    };
+    // Row by row: (a, b, x), (c, d, y).
+    let [a, b, _, c, d, _] = t;
+    let (sx, sy) = (a.abs(), d.abs());
+    if b.abs() > 1e-9 || c.abs() > 1e-9 || !(sx > 1e-6 && sy > 1e-6) {
+        return;
+    }
+    if (sx - 1.0).abs() < 1e-9 && (sy - 1.0).abs() < 1e-9 && a > 0.0 && d > 0.0 {
+        return;
+    }
+    placement.size = Some(Size::new(tile.width * sx, tile.height * sy));
+    let flip = Affine::new([
+        if a < 0.0 { -1.0 } else { 1.0 },
+        0.0,
+        0.0,
+        if d < 0.0 { -1.0 } else { 1.0 },
+        if a < 0.0 { tile.width } else { 0.0 },
+        if d < 0.0 { tile.height } else { 0.0 },
+    ]);
+    if flip != Affine::IDENTITY {
+        for s in shapes.iter_mut() {
+            s.transform = flip * s.transform;
+        }
+    }
 }
 
 /// New ids for the objects inside a shape, from the document's source.
@@ -13889,6 +13947,46 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_fill_transform_scales_and_turns_over_a_vector_pattern() {
+        use tracedraw_core::style::Pattern;
+        let tile = Size::new(10.0, 10.0);
+        let mut mark = Shape::new(
+            tracedraw_core::ShapeId(1),
+            ShapeKind::Rect {
+                rect: Rect::new(0.0, 0.0, 1.0, 1.0),
+                radius: 0.0,
+                corners: None,
+            },
+        );
+        mark.transform = Affine::IDENTITY;
+        let make = || {
+            Fill::Pattern(Pattern::Vector {
+                shapes: vec![mark.clone()],
+                tile,
+                placement: Default::default(),
+            })
+        };
+        // A fifth of the size, turned over: the tile is 2 mm and the
+        // drawing is flipped inside it.
+        let mut fill = make();
+        apply_vector_pattern_transform(&mut fill, [0.2, 0.0, 5.0, 0.0, -0.2, 7.0]);
+        let Fill::Pattern(Pattern::Vector { shapes, placement, .. }) = &fill else {
+            panic!("{fill:?}");
+        };
+        assert_eq!(placement.size, Some(Size::new(2.0, 2.0)));
+        assert_eq!(shapes[0].transform.as_coeffs()[3], -1.0);
+        assert_eq!(shapes[0].transform.as_coeffs()[5], 10.0);
+        // The identity leaves the pattern alone.
+        let mut same = make();
+        apply_vector_pattern_transform(&mut same, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+        assert_eq!(same, make());
+        // A turn or slant is not read: the pattern stays as it was.
+        let mut turned = make();
+        apply_vector_pattern_transform(&mut turned, [0.2, 0.1, 0.0, -0.1, 0.2, 0.0]);
+        assert_eq!(turned, make());
+    }
+
+    #[test]
     fn bitmap_chunk_becomes_a_png_shape() {
         // 2 x 2, 24 bpp: rows are 8 bytes (6 + 2 padding), bottom-up.
         let mut bmp = u32s(&[42]);
@@ -19005,7 +19103,6 @@ pub(crate) mod tests {
     /// drawn as it is (from version 27 on it hides the group, #4306).
     #[test]
     fn version_26_group_with_an_empty_pattern_transparency_stays_opaque() {
-        use tracedraw_core::live::Effect;
         let v = 26u16;
         let record = |kind: u16, fill: u32, len: usize| {
             let mut b = vec![5u8];
