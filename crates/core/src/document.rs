@@ -6483,6 +6483,11 @@ pub struct Layer {
     /// pages, not counted among the numbered master layers.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub desktop: bool,
+    /// A guides layer: what lies on it is drawn in the layer's colour
+    /// (the document's guide colour when the layer has none), as a
+    /// guideline is, and does not print.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub guides: bool,
 }
 
 /// Which pages a master layer appears on.
@@ -7563,6 +7568,25 @@ impl Layer {
             page_range: None,
             in_front: false,
             desktop: false,
+            guides: false,
+        }
+    }
+}
+
+/// The outlines of `shapes` (and of what they hold) in `color`: how what
+/// lies on a guides layer shows. Only the outline's colour changes.
+pub fn recolour_outlines(shapes: &mut [Shape], color: crate::Color) {
+    for s in shapes {
+        if let Some(stroke) = s.stroke.as_mut() {
+            stroke.color = color;
+        }
+        match &mut s.kind {
+            ShapeKind::Group { children } => recolour_outlines(children, color),
+            ShapeKind::ClipFrame { frame, contents } => {
+                recolour_outlines(std::slice::from_mut(&mut **frame), color);
+                recolour_outlines(contents, color);
+            }
+            _ => {}
         }
     }
 }
@@ -8933,6 +8957,7 @@ impl Document {
                     page_range,
                     in_front,
                     desktop,
+                    guides,
                 } = l;
                 if *id != w.id
                     || *visible != w.visible
@@ -8941,6 +8966,7 @@ impl Document {
                     || *page_range != w.page_range
                     || *in_front != w.in_front
                     || *desktop != w.desktop
+                    || *guides != w.guides
                     || shapes.len() != w.shapes.len()
                 {
                     return None;
@@ -9022,6 +9048,18 @@ impl Document {
             .iter()
             .position(|p| p.id == page)
             .ok_or(Error::PageNotFound(page))
+    }
+
+    /// Draw what lies on guides layer `id` in the layer's colour, the
+    /// document's guide colour when it has none. Nothing for any other
+    /// layer.
+    pub fn recolour_guides_layer(&mut self, id: LayerId) {
+        let color = self.layer_color(id).unwrap_or(self.metadata.guides.color);
+        if let Ok(layer) = self.layer_mut(id) {
+            if layer.guides {
+                recolour_outlines(&mut layer.shapes, color);
+            }
+        }
     }
 
     /// The colour given to layer `id` (#5799), if any.

@@ -147,6 +147,11 @@ pub enum Command {
         layer: LayerId,
         printable: bool,
     },
+    /// A layer made a guides layer, or an ordinary one again.
+    SetLayerGuides {
+        layer: LayerId,
+        guides: bool,
+    },
     SetPageBackground {
         page: PageId,
         background: Option<Fill>,
@@ -744,6 +749,7 @@ impl Command {
                 | Command::RenameLayer { .. }
                 | Command::SetLayerLocked { .. }
                 | Command::SetLayerPrintable { .. }
+                | Command::SetLayerGuides { .. }
                 | Command::SetPageBackground { .. }
                 | Command::SetCmykProfile { .. }
                 | Command::SetSelectionGroup { .. }
@@ -810,6 +816,7 @@ impl Command {
             Command::SetLayerScope { .. } => "Master Layer Scope",
             Command::SetLayerInFront { .. } => "Master Layer Order",
             Command::SetLayerPrintable { .. } => "Layer Printable",
+            Command::SetLayerGuides { .. } => "Guides Layer",
             Command::SetPageBackground { .. } => "Page Background",
             Command::SetMetadata { .. } => "Document Properties",
             Command::SetCmykProfile { .. } => "Color Management",
@@ -929,6 +936,7 @@ impl Command {
                 if let Some(c) = color {
                     doc.layer_colors.push((*layer, *c));
                 }
+                doc.recolour_guides_layer(*layer);
             }
 
             Command::AddPage { name, size, layer } => {
@@ -1211,6 +1219,10 @@ impl Command {
             }
             Command::SetLayerPrintable { layer, printable } => {
                 doc.layer_mut(*layer)?.printable = *printable;
+            }
+            Command::SetLayerGuides { layer, guides } => {
+                doc.layer_mut(*layer)?.guides = *guides;
+                doc.recolour_guides_layer(*layer);
             }
             Command::SetPageBackground { page, background } => {
                 doc.page_mut(*page)?.background = background.clone();

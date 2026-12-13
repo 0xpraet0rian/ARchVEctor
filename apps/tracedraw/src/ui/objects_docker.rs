@@ -4024,6 +4024,8 @@ pub struct LayerProps {
     pub use_page_range: bool,
     pub page_range: String,
     pub in_front: bool,
+    /// A guides layer: its objects are drawn in the layer's colour.
+    pub guides: bool,
     /// The layer's own colour, for Wireframe (#5799).
     pub color: Option<tracedraw_core::Color>,
 }
@@ -4050,6 +4052,7 @@ impl LayerProps {
                 .map(ToString::to_string)
                 .unwrap_or_else(|| (app.page_index() + 1).to_string()),
             in_front: l.in_front,
+            guides: l.guides,
             color: doc.layer_color(layer),
         })
     }
@@ -4111,6 +4114,12 @@ impl LayerProps {
                 });
             }
         }
+        if self.guides != now.guides {
+            cmds.push(Command::SetLayerGuides {
+                layer,
+                guides: self.guides,
+            });
+        }
         if self.color != now.color {
             cmds.push(Command::SetLayerColor {
                 layer,
@@ -4148,7 +4157,10 @@ pub fn layer_properties_fields(ui: &mut Ui, st: &mut LayerProps, page_count: usi
         .rich_tip(tr("docker.print_layer"));
     ui.checkbox(&mut st.locked, tr("docker.lock_layer"))
         .rich_tip(tr("docker.lock_layer"));
-    // The layer's colour, which Wireframe can draw it in (#5799).
+    ui.checkbox(&mut st.guides, tr("docker.guides_layer"))
+        .rich_tip(crate::ui::tips::pair("docker.guides_layer", "docker.guides_layer_tip"));
+    // The layer's colour, which Wireframe can draw it in (#5799), and a
+    // guides layer's objects are drawn in.
     ui.horizontal(|ui| {
         let mut on = st.color.is_some();
         if ui

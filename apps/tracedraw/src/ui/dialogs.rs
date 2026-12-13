@@ -11465,6 +11465,7 @@ pub(crate) mod tests {
                 use_page_range: false,
                 page_range: "1".into(),
                 in_front: false,
+                guides: false,
                 color: None,
             }),
             Dialog::DocumentProperties(Box::default()),

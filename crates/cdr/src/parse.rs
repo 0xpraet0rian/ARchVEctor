@@ -1364,7 +1364,8 @@ pub(crate) fn parse_document_kept_data(
                     // page's own, shows in the guidelines' colour, as the
                     // file's program draws it (a grid and its diagonals,
                     // the dimension lines kept there, show blue).
-                    guide_coloured_outlines(&mut layer.shapes, doc.metadata.guides.color);
+                    layer.guides = true;
+                    tracedraw_core::document::recolour_outlines(&mut layer.shapes, doc.metadata.guides.color);
                 }
                 _ => layer.visible = !ctx.layer_hidden(lc),
             }
@@ -10403,23 +10404,6 @@ fn shifted_guide(g: &tracedraw_core::document::Guide, dx: f64) -> tracedraw_core
     })
 }
 
-/// The outlines of the objects on a guides layer in the guidelines' colour.
-fn guide_coloured_outlines(shapes: &mut [Shape], color: Color) {
-    for s in shapes {
-        if let Some(stroke) = s.stroke.as_mut() {
-            stroke.color = color;
-        }
-        match &mut s.kind {
-            ShapeKind::Group { children } => guide_coloured_outlines(children, color),
-            ShapeKind::ClipFrame { frame, contents } => {
-                guide_coloured_outlines(std::slice::from_mut(&mut **frame), color);
-                guide_coloured_outlines(contents, color);
-            }
-            _ => {}
-        }
-    }
-}
-
 /// The size a master page's objects are placed by: its own when the file
 /// gives one, else the first page's, else the document's.
 fn master_page_size(own: Option<Size>, first_page: Option<Size>, document: Size) -> Size {
@@ -10471,7 +10455,7 @@ mod master_page_size_tests {
         group.stroke = None;
         let blue = Color::rgb8(0, 0, 255);
         let mut shapes = vec![line, group];
-        guide_coloured_outlines(&mut shapes, blue);
+        tracedraw_core::document::recolour_outlines(&mut shapes, blue);
         assert_eq!(shapes[0].stroke.as_ref().map(|s| s.color), Some(blue));
         let ShapeKind::Group { children } = &shapes[1].kind else {
             panic!("a group");
