@@ -9050,6 +9050,21 @@ impl Document {
             .ok_or(Error::PageNotFound(page))
     }
 
+    /// [`Document::recolour_guides_layer`] for every guides layer, those
+    /// of the master page too.
+    pub fn recolour_all_guides_layers(&mut self) {
+        let ids: Vec<LayerId> = self
+            .master
+            .iter()
+            .chain(self.pages.iter().flat_map(|p| p.layers.iter()))
+            .filter(|l| l.guides)
+            .map(|l| l.id)
+            .collect();
+        for id in ids {
+            self.recolour_guides_layer(id);
+        }
+    }
+
     /// Draw what lies on guides layer `id` in the layer's colour, the
     /// document's guide colour when it has none. Nothing for any other
     /// layer.

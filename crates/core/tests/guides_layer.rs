@@ -42,3 +42,26 @@ fn a_guides_layer_draws_its_outlines_in_the_layers_colour() {
     engine.undo().unwrap();
     assert_eq!(stroke_colour(&engine, layer), red);
 }
+
+#[test]
+fn the_documents_guide_colour_recolours_every_guides_layer() {
+    let mut engine = Engine::new(Document::default());
+    let layer = engine.document().pages[0].layers[0].id;
+    let id = engine.new_shape_id();
+    let mut shape = Shape::new(
+        id,
+        ShapeKind::Rect {
+            rect: Rect::new(0.0, 0.0, 10.0, 10.0),
+            radius: 0.0,
+            corners: None,
+        },
+    );
+    shape.stroke = Some(Stroke::new(Color::rgb8(0, 0, 0), 0.2));
+    engine.run(&Command::AddShape { layer, shape }).unwrap();
+    engine.run(&Command::SetLayerGuides { layer, guides: true }).unwrap();
+    let mut metadata = engine.document().metadata.clone();
+    let orange = Color::rgb8(255, 128, 0);
+    metadata.guides.color = orange;
+    engine.run(&Command::SetMetadata { metadata }).unwrap();
+    assert_eq!(stroke_colour(&engine, layer), orange);
+}

@@ -133,6 +133,8 @@ struct Actions {
     /// Lock or unlock all the guidelines of a Guides row: the master
     /// page's (true) or the page's own, and locked or not.
     lock_guides: Option<(bool, bool)>,
+    /// A new colour for all the guidelines, picked on a Guides row.
+    guides_color: Option<tracedraw_core::Color>,
     /// One guideline's row: its set (master page or not), its index, and
     /// what was done: its eye (hide or show), its padlock, or a click
     /// that selects it (#1775).
@@ -2379,6 +2381,21 @@ fn guides_row(
     x += 22.0;
     paint_guides_icon(ui.painter(), square(rect, x, 16.0));
     x += 22.0;
+    // The colour of the guidelines, for the whole drawing: also what
+    // lies on a guides layer is drawn in it.
+    let swatch = Rect::from_min_size(
+        Pos2::new(rect.right() - 52.0, rect.center().y - 9.0),
+        Vec2::new(40.0, 18.0),
+    );
+    let mut color = app.doc().metadata.guides.color;
+    let changed = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(swatch), |ui| {
+            crate::ui::color_picker::color_button(ui, &mut color)
+        })
+        .inner;
+    if changed {
+        act.guides_color = Some(color);
+    }
     ui.painter().text(
         Pos2::new(x, rect.center().y),
         egui::Align2::LEFT_CENTER,
@@ -5282,6 +5299,11 @@ fn apply(app: &mut App, ui: &Ui, mut act: Actions) {
         app.choose_master_guides(master);
         let all: Vec<usize> = (0..app.page_guides().len()).collect();
         app.set_guides_locked(&all, locked);
+    }
+    if let Some(color) = act.guides_color {
+        let mut meta = app.doc().metadata.clone();
+        meta.guides.color = color;
+        app.run(Command::SetMetadata { metadata: meta });
     }
     if let Some((layer, name)) = act.rename_layer {
         app.dialog = crate::ui::dialogs::Dialog::RenameLayer { layer, name };

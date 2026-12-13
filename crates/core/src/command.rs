@@ -1233,7 +1233,12 @@ impl Command {
                 if metadata.primary_color_mode != doc.metadata.primary_color_mode {
                     doc.defaults = doc.defaults.in_mode(metadata.primary_color_mode);
                 }
+                let guide_color_changed = metadata.guides.color != doc.metadata.guides.color;
                 doc.metadata = metadata.clone();
+                // What lies on the guides layers follows the guide colour.
+                if guide_color_changed {
+                    doc.recolour_all_guides_layers();
+                }
             }
             Command::SetSavedView { view } => {
                 doc.saved_view = *view;
