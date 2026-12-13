@@ -7,7 +7,7 @@ pull requests. This file lists them; the format knowledge behind each is in
 
 ## Pull request: `.cdr` reading and guides layers (December 2026)
 
-Branch `cdr-render-fixes`, made from a fresh `upstream/main`, with the code of
+Pull request https://github.com/tracedraw/tracedraw/pull/6312 (fork 0xpraet0rian/tracedraw, branch `cdr-render-fixes`), made from a fresh `upstream/main`, with the code of
 the five ARVE commits from `df84dc90b` to `e82f85c0f` (rebranding and ARVE
 only files left out).
 
