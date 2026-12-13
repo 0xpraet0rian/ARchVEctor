@@ -35302,6 +35302,9 @@ fn the_macro_keys_run_the_baked_in_macros() {
 #[test]
 fn ctrl_click_again_digs_to_the_object_beneath() {
     let (ctx, mut app, [_a, _b, c], _group) = grouped();
+    // The top rectangle has no fill: a click inside picks it only with this on
+    // (it starts off since TraceDraw 0.60.2).
+    app.settings.treat_all_filled = true;
     let top = app
         .new_shape(ShapeKind::Rect {
             rect: Rect::new(105.0, 155.0, 125.0, 175.0),
