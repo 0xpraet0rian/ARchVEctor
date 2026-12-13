@@ -1,9 +1,10 @@
 //! The drawing window's edges, laid out: the
-//! vertical scrollbar on the right; along the bottom the document
-//! navigator (insert page before, first, previous, "1 of N", next, last,
-//! insert page after), the page tabs, a splitter, the horizontal
-//! scrollbar; and the Navigator button in the corner. With View >
-//! Scrollbars off the two scrollbars and the splitter are left out.
+//! vertical scrollbar on the right; along the bottom the horizontal
+//! scrollbar in a row of its own, and under it the document navigator
+//! (insert page before, first, previous, "1 of N", next, last, insert
+//! page after) and the page tabs; and the Navigator button at the
+//! scrollbar row's right end. With View > Scrollbars off the two
+//! scrollbars are left out.
 
 use crate::app::App;
 use crate::i18n::{tr, trf};
@@ -25,19 +26,34 @@ pub fn window_bars(app: &mut App, ui: &mut Ui, full: Rect, canvas: Rect, ruler: 
         Pos2::new(full.min.x, full.max.y - BAR),
         Pos2::new(full.max.x - BAR, full.max.y),
     );
+    let hrow = if scrollbars { BAR } else { 0.0 };
     let vbar = Rect::from_min_max(
         Pos2::new(full.max.x - BAR, full.min.y + ruler),
-        Pos2::new(full.max.x, full.max.y - BAR),
+        Pos2::new(full.max.x, full.max.y - BAR - hrow),
     );
-    let corner = Rect::from_min_max(Pos2::new(full.max.x - BAR, full.max.y - BAR), full.max);
+    // The horizontal scrollbar's row, above the page row, as wide as the
+    // drawing; the Navigator button sits at its right end.
+    let hbar = Rect::from_min_max(
+        Pos2::new(full.min.x + ruler, full.max.y - BAR - hrow),
+        Pos2::new(full.max.x - BAR, full.max.y - BAR),
+    );
+    let corner = Rect::from_min_max(
+        Pos2::new(full.max.x - BAR, full.max.y - BAR - hrow),
+        Pos2::new(full.max.x, full.max.y - hrow),
+    );
     p.rect_filled(row, 0.0, Tokens::panel());
+    p.rect_filled(
+        Rect::from_min_max(Pos2::new(full.max.x - BAR, full.max.y - hrow), full.max),
+        0.0,
+        Tokens::panel(),
+    );
     if scrollbars {
         p.rect_filled(vbar, 0.0, crate::theme::Tokens::panel());
     }
     p.rect_filled(corner, 0.0, Tokens::panel());
     p.hline(row.x_range(), row.min.y, Stroke::new(1.0, Tokens::border()));
 
-    // Bottom row: navigator, page tabs, splitter, horizontal scrollbar.
+    // Bottom row: navigator and page tabs; the horizontal scrollbar is above.
     let nav_w = 200.0_f32.min(row.width() * 0.4);
     let nav = Rect::from_min_max(
         Pos2::new(row.min.x + ruler, row.min.y),
@@ -57,21 +73,13 @@ pub fn window_bars(app: &mut App, ui: &mut Ui, full: Rect, canvas: Rect, ruler: 
         super::view_navigator(app, ui, corner, canvas);
         return;
     }
-    let split_x = rest.min.x + rest.width() * app.page_tabs_fraction.clamp(0.1, 0.9);
-    let tabs = Rect::from_min_max(rest.min, Pos2::new(split_x - 4.0, rest.max.y));
-    let grip = Rect::from_min_max(
-        Pos2::new(split_x - 4.0, rest.min.y),
-        Pos2::new(split_x + 4.0, rest.max.y),
-    );
-    let hbar = Rect::from_min_max(Pos2::new(split_x + 4.0, rest.min.y + 1.0), rest.max);
     ui.scope_builder(egui::UiBuilder::new().max_rect(nav), |ui| {
         page_navigator(app, ui)
     });
-    ui.scope_builder(egui::UiBuilder::new().max_rect(tabs), |ui| {
-        ui.set_clip_rect(tabs);
-        page_tabs(app, ui, tabs)
+    ui.scope_builder(egui::UiBuilder::new().max_rect(rest), |ui| {
+        ui.set_clip_rect(rest);
+        page_tabs(app, ui, rest)
     });
-    splitter(app, ui, grip, rest);
     horizontal(app, ui, hbar, canvas);
     vertical(app, ui, vbar, canvas);
     super::view_navigator(app, ui, corner, canvas);
@@ -293,36 +301,6 @@ fn chevron(p: &egui::Painter, c: Pos2, dir: Dir, color: Color32) {
     };
     p.line_segment([c + a, c + d], s);
     p.line_segment([c + d, c + b], s);
-}
-
-/// The dotted grip between the page tabs and the horizontal scrollbar;
-/// dragging it shares the row between them.
-fn splitter(app: &mut App, ui: &mut Ui, grip: Rect, rest: Rect) {
-    let resp = ui
-        .interact(grip, egui::Id::new("page_tabs_splitter"), Sense::drag())
-        .rich_tip(crate::ui::tips::keyed("view.page_tabs_splitter"));
-    if resp.hovered() || resp.dragged() {
-        ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeHorizontal);
-    }
-    if resp.dragged() {
-        if let Some(pos) = resp.interact_pointer_pos() {
-            app.page_tabs_fraction = ((pos.x - rest.min.x) / rest.width().max(1.0)).clamp(0.1, 0.9);
-        }
-    }
-    let p = ui.painter();
-    for row in 0..5 {
-        for col in 0..2 {
-            let c = Pos2::new(
-                grip.center().x - 1.5 + col as f32 * 3.0,
-                grip.min.y + 3.0 + row as f32 * 2.6,
-            );
-            p.rect_filled(
-                Rect::from_center_size(c, Vec2::splat(1.0)),
-                0.0,
-                Tokens::text_dim(),
-            );
-        }
-    }
 }
 
 /// Insert before, first, previous, "1 of N", next, last, insert after.

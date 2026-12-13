@@ -1240,9 +1240,11 @@ pub(crate) fn drawing_window(app: &mut App, ui: &mut Ui, full: egui::Rect) {
     } else {
         0.0
     };
+    // The horizontal scrollbar has a row of its own above the page row.
+    let hrow = if app.settings.show_scrollbars { sb } else { 0.0 };
     let canvas_rect = egui::Rect::from_min_max(
         full.min + egui::vec2(ruler, ruler),
-        full.max - egui::vec2(vbar, sb),
+        full.max - egui::vec2(vbar, sb + hrow),
     );
     app.canvas_rect = canvas_rect;
     app.anchor_view(canvas_rect.min);
