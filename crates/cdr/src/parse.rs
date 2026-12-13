@@ -1802,9 +1802,14 @@ impl<'a> Ctx<'a> {
             // group is wholly see-through; the file's own preview of the
             // #4306 drawing leaves such groups out. Kept as a black mask,
             // so the group stays in the drawing to edit.
-            _ if self.empty_vector_patterns.contains(&fill_id) => {
+            // From version 27 on (the #4306 file). A version 26 file's
+            // program draws such a group as it is: the pin of a legend
+            // whose copy holds an empty pattern shows blue beside the
+            // map's own.
+            _ if self.empty_vector_patterns.contains(&fill_id) && self.v >= 27 => {
                 Some(Fill::Solid(Color::Gray { v: 0.0 }))
             }
+            _ if self.empty_vector_patterns.contains(&fill_id) => None,
             _ => {
                 self.report.warn(format!(
                     "group transparency names fill {fill_id}, not a vector pattern; group drawn opaque"
@@ -18994,6 +18999,114 @@ pub(crate) mod tests {
                 .iter()
                 .any(|w| w.contains("vector pattern")));
         }
+    }
+
+    /// A version 26 file's group whose pattern transparency is empty is
+    /// drawn as it is (from version 27 on it hides the group, #4306).
+    #[test]
+    fn version_26_group_with_an_empty_pattern_transparency_stays_opaque() {
+        use tracedraw_core::live::Effect;
+        let v = 26u16;
+        let record = |kind: u16, fill: u32, len: usize| {
+            let mut b = vec![5u8];
+            b.extend_from_slice(&u32s(&[2]));
+            b.resize(13, 0);
+            b.extend_from_slice(&i32s(&[-127_000, 127_000, 127_000, -127_000]));
+            b.resize(37, 0);
+            b.extend_from_slice(&u16s(&[kind]));
+            b.resize(69, 0);
+            b.extend_from_slice(&f64s(&[100.0]));
+            b.resize(81, 0);
+            b.extend_from_slice(&u32s(&[2]));
+            b.resize(105, 0);
+            b.extend_from_slice(&u32s(&[fill]));
+            b.resize(len, 0);
+            [u32s(&[0x514, 117]), b].concat()
+        };
+        let json = r#"{"transparency":{},"fill":{"type":"1","primaryColor":"RGB255,USER,102,97,143,100,00000000-0000-0000-0000-000000000000"}}"#;
+        let style = [u32s(&[1, json.len() as u32]), json.as_bytes().to_vec()].concat();
+        let square = list(
+            b"obj ",
+            &chunk(
+                b"loda",
+                &loda(
+                    OBJ_RECT,
+                    &[
+                        (ARG_STYLE_STRING, style),
+                        (ARG_COORDS, f64s(&[254_000.0, 254_000.0, 1.0, 1.0])),
+                    ],
+                ),
+            ),
+        );
+        let solid = {
+            let mut props = vec![0x01u8];
+            props.extend_from_slice(&12u32.to_le_bytes());
+            props.extend_from_slice(&color_bgr(10, 20, 30));
+            props.push(0x00);
+            let mut body = u32s(&[1300, props.len() as u32]);
+            body.extend_from_slice(&props);
+            let mut fild = u32s(&[6, 1300, (body.len() + 2) as u32]);
+            fild.extend_from_slice(&u16s(&[1]));
+            fild.extend_from_slice(&body);
+            fild
+        };
+        let read = |op: Option<Vec<u8>>| {
+            let mut args = vec![
+                (12000, u32s(&[0])),
+                (ARG_STYLE_STRING, [u32s(&[1, 2]), b"{}".to_vec()].concat()),
+                (100, u32s(&[8])),
+            ];
+            if let Some(op) = op {
+                args.insert(1, (ARG_OPACITY, op));
+            }
+            let grp = list(
+                b"grp ",
+                &[
+                    list(b"lgob", &chunk(b"loda", &loda(0, &args))),
+                    square.clone(),
+                ]
+                .concat(),
+            );
+            let pattern = vector_pattern_fild_v27(
+                5,
+                (254_000, 254_000),
+                [-200_000, 200_000, 200_000, -200_000],
+                19,
+            );
+            // A pattern whose drawing holds nothing, as in #4306.
+            let empty_vpat = {
+                use crate::cmx::tests as cmx;
+                let drawing = cmx::file(&[cmx::page(&[
+                    cmx::begin_page(1_000_000, 1_000_000),
+                    cmx::begin_layer("L", None),
+                    cmx::instr(12, &[]),
+                    cmx::instr(10, &[]),
+                ])]);
+                [u32s(&[20]), drawing].concat()
+            };
+            let empty_pattern = vector_pattern_fild_v27(
+                7,
+                (254_000, 254_000),
+                [-200_000, 200_000, 200_000, -200_000],
+                20,
+            );
+            let body = [
+                chunk(b"mcfg", &mcfg(v, 2_540_000, 2_540_000)),
+                chunk(b"vpat", &vpat_with_a_rectangle(19)),
+                chunk(b"vpat", &empty_vpat),
+                chunk(b"fild", &pattern),
+                chunk(b"fild", &empty_pattern),
+                chunk(b"fild", &solid),
+                list(b"page", &list(b"layr", &grp)),
+            ]
+            .concat();
+            let (doc, rep) = parse(&riff(b"CDRU", &body), v);
+            (first_shape(&doc).clone(), rep)
+        };
+        let (s, rep) = read(Some(record(10, 7, 117)));
+        assert!(rep.warnings.is_empty(), "{:?}", rep.warnings);
+        assert!(!matches!(s.kind, ShapeKind::Group { .. }), "{:?}", s.kind);
+        assert!(s.effects.is_empty() && s.opacity == 1.0, "{:?}", s.effects);
     }
 
     /// A group's vector pattern transparency (a version 27 file): the
