@@ -7746,12 +7746,17 @@ impl<'a> Ctx<'a> {
                         if let Some((pts, types)) = self.read_points(&mut r, n) {
                             let (path, _closed) = build_path(&pts, &types);
                             let b = bounds_of(&pts);
+                            // The tolerance follows the picture's own size:
+                            // a picture drawn in a unit rectangle (a version
+                            // 26 file's scaled photograph) is cropped by a
+                            // few hundredths of it, far below a fixed 0.05.
+                            let tol = (rect.width().max(rect.height()) * 0.0005).max(1e-6);
                             let full = b
                                 .map(|b| {
-                                    (b.x0 - rect.x0).abs() < 0.05
-                                        && (b.y0 - rect.y0).abs() < 0.05
-                                        && (b.x1 - rect.x1).abs() < 0.05
-                                        && (b.y1 - rect.y1).abs() < 0.05
+                                    (b.x0 - rect.x0).abs() < tol
+                                        && (b.y0 - rect.y0).abs() < tol
+                                        && (b.x1 - rect.x1).abs() < tol
+                                        && (b.y1 - rect.y1).abs() < tol
                                         && n <= 5
                                 })
                                 .unwrap_or(true);
@@ -13824,6 +13829,55 @@ pub(crate) mod tests {
                 assert!(matches!(contents[0].kind, ShapeKind::Bitmap { .. }));
                 let cb = contents[0].bounds();
                 assert!((cb.width() - 25.4).abs() < 1e-6);
+            }
+            other => panic!("expected a ClipFrame, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_crop_of_a_few_hundredths_of_a_small_picture_still_crops() {
+        // Same bitmap as the test below, placed in a 25.4 mm square.
+        let mut bmp = u32s(&[42]);
+        bmp.extend_from_slice(&[0; 50]);
+        bmp.extend_from_slice(&u32s(&[5, 0, 2, 2, 0, 24, 0, 16]));
+        bmp.extend_from_slice(&[0; 32]);
+        bmp.extend_from_slice(&[0, 0, 255, 0, 255, 0, 0, 0]);
+        bmp.extend_from_slice(&[255, 0, 0, 255, 255, 255, 0, 0]);
+        let mut c = i32s(&[-113, -214, 3_415, 3_314]);
+        c.extend_from_slice(&[0; 32]);
+        c.extend_from_slice(&u32s(&[42]));
+        c.extend_from_slice(&[0; 20]);
+        // Crop outline: the lower-left quarter (4 points, move + 3 lines, closed).
+        c.extend_from_slice(&u32s(&[4]));
+        c.extend_from_slice(&i32s(&[0, 0, 3_303, 0, 3_303, 3_100, 0, 3_100]));
+        c.extend_from_slice(&[0x00, 0x40, 0x40, 0x48]);
+        let cropped = list(
+            b"obj ",
+            &chunk(b"loda", &loda(OBJ_BITMAP, &[(ARG_COORDS, c)])),
+        );
+        // A plain rectangle stored after the bitmap in the file.
+        let rc = i32s(&[2_540_000, 2_540_000]);
+        let rect = list(
+            b"obj ",
+            &chunk(b"loda", &loda(OBJ_RECT, &[(ARG_COORDS, rc)])),
+        );
+        let body = [
+            chunk(b"mcfg", &mcfg(13, 2_540_000, 2_540_000)),
+            chunk(b"bmp ", &bmp),
+            list(b"page", &list(b"layr", &[cropped, rect].concat())),
+        ]
+        .concat();
+        let (doc, rep) = parse(&riff(b"CDRD", &body), 13);
+        assert_eq!(rep.shapes, 2, "{:?}", rep.warnings);
+        // A picture kept in a rectangle a third of a millimetre wide (its
+        // object matrix scales it up) is cropped by 0.0113 on a side: far
+        // less than a fixed tolerance of 0.05, still a crop.
+        let shapes = &doc.pages[0].layers[0].shapes;
+        match &shapes[1].kind {
+            ShapeKind::ClipFrame { frame, .. } => {
+                let fb = frame.bounds();
+                assert!((fb.width() - 0.3303).abs() < 1e-6, "{fb:?}");
+                assert!((fb.height() - 0.31).abs() < 1e-6, "{fb:?}");
             }
             other => panic!("expected a ClipFrame, got {other:?}"),
         }
