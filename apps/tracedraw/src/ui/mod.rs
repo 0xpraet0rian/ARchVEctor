@@ -2585,6 +2585,7 @@ mod tests {
         use crate::touch_bars::BarCommand;
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        app.settings.treat_all_filled = true;
         app.settings.autocorrect.enabled = false;
         app.show_welcome = false;
         let a = app
@@ -2771,6 +2772,7 @@ mod tests {
     fn a_finger_holds_shift_from_the_keys_on_the_drawing_to_add_to_the_selection() {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        app.settings.treat_all_filled = true;
         app.settings.autocorrect.enabled = false;
         app.show_welcome = false;
         let a = app
@@ -3774,6 +3776,7 @@ mod tests {
         use egui::{Key, Modifiers};
         let ctx = crate::theme::ui_context();
         let mut app = mixed_app();
+        app.settings.formats.import_link_pictures = true;
         app.show_welcome = false;
         frame(&ctx, &mut app);
         let dir = std::env::temp_dir().join("td-import-undo-5882");
