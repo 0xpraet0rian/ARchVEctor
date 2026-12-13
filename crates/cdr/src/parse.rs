@@ -1303,6 +1303,10 @@ pub(crate) fn parse_document_kept_data(
             }
         });
     }
+    let first_page_size = pages
+        .iter()
+        .find(|pc| !ctx.page_is_master(pc))
+        .and_then(|pc| ctx.page_own_size(pc));
     for pc in pages.iter() {
         let page_id = doc.ids_mut().page();
         let is_master = ctx.page_is_master(pc);
@@ -1310,7 +1314,17 @@ pub(crate) fn parse_document_kept_data(
             master_background = ctx.page_background(pc);
         }
         // A page may carry its own size in its `loda` (argument 19130).
-        let size = ctx.page_own_size(pc).unwrap_or(page_size);
+        // A master page has none of its own in some files, and the
+        // document's size (`mcfg`) can be the other way round than the
+        // pages': its objects are placed from the centre of the pages they
+        // show on, so they take the size of the first page (a landscape
+        // file whose master page held a grid sat 43 mm off).
+        let own = ctx.page_own_size(pc);
+        let size = if is_master && has_pages {
+            master_page_size(own, first_page_size, page_size)
+        } else {
+            own.unwrap_or(page_size)
+        };
         // A page the user named keeps the name in its `loda` (argument
         // 1000); the others get "Page N" once the master page is dropped.
         let mut page = Page {
@@ -1346,6 +1360,14 @@ pub(crate) fn parse_document_kept_data(
                 Some(t) if t & 0x0f == 0x0a => {
                     layer.visible = !layer.shapes.is_empty() && !ctx.layer_hidden(lc);
                     layer.printable = false;
+                    // What lies on the master page's guides layer shows in
+                    // the guidelines' colour, as the file's program draws
+                    // it (a grid and its diagonals kept there show blue).
+                    // Artwork on a page's own guides layer keeps its look
+                    // (#4331).
+                    if is_master && has_pages {
+                        guide_coloured_outlines(&mut layer.shapes, doc.metadata.guides.color);
+                    }
                 }
                 _ => layer.visible = !ctx.layer_hidden(lc),
             }
@@ -10311,6 +10333,83 @@ fn shifted_guide(g: &tracedraw_core::document::Guide, dx: f64) -> tracedraw_core
         GuideLine::Vertical { x } => GuideLine::Vertical { x: x + dx },
         GuideLine::Angled { x, y, angle } => GuideLine::Angled { x: x + dx, y, angle },
     })
+}
+
+/// The outlines of the objects on a guides layer in the guidelines' colour.
+fn guide_coloured_outlines(shapes: &mut [Shape], color: Color) {
+    for s in shapes {
+        if let Some(stroke) = s.stroke.as_mut() {
+            stroke.color = color;
+        }
+        match &mut s.kind {
+            ShapeKind::Group { children } => guide_coloured_outlines(children, color),
+            ShapeKind::ClipFrame { frame, contents } => {
+                guide_coloured_outlines(std::slice::from_mut(&mut **frame), color);
+                guide_coloured_outlines(contents, color);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The size a master page's objects are placed by: its own when the file
+/// gives one, else the first page's, else the document's.
+fn master_page_size(own: Option<Size>, first_page: Option<Size>, document: Size) -> Size {
+    // The first page's size only when it is the document's turned the
+    // other way (a landscape file whose `mcfg` size is portrait), so a
+    // cover of another size does not move the master page's objects.
+    let turned = |p: Size| {
+        (p.width - document.height).abs() < 0.5 && (p.height - document.width).abs() < 0.5
+    };
+    own.or(first_page.filter(|p| turned(*p))).unwrap_or(document)
+}
+
+#[cfg(test)]
+mod master_page_size_tests {
+    use super::*;
+
+    #[test]
+    fn a_master_page_without_a_size_takes_the_first_pages() {
+        let portrait = Size::new(210.0, 297.0);
+        let landscape = Size::new(297.0, 210.0);
+        assert_eq!(master_page_size(None, Some(landscape), portrait), landscape);
+        assert_eq!(master_page_size(None, None, portrait), portrait);
+        // A first page of another size (a cover) leaves the master alone.
+        let cover = Size::new(150.0, 100.0);
+        assert_eq!(master_page_size(None, Some(cover), portrait), portrait);
+        let own = Size::new(100.0, 100.0);
+        assert_eq!(master_page_size(Some(own), Some(landscape), portrait), own);
+    }
+
+    #[test]
+    fn the_outlines_on_a_guides_layer_take_the_guide_colour() {
+        use tracedraw_core::geometry::Rect;
+        let mut ids = tracedraw_core::id::IdSource::default();
+        let mut line = Shape::new(
+            ids.shape(),
+            ShapeKind::Rect {
+                rect: Rect::new(0.0, 0.0, 10.0, 10.0),
+                radius: 0.0,
+                corners: None,
+            },
+        );
+        line.stroke = Some(tracedraw_core::Stroke::new(Color::rgb8(0, 0, 0), 0.1));
+        let mut group = Shape::new(
+            ids.shape(),
+            ShapeKind::Group {
+                children: vec![line.clone()],
+            },
+        );
+        group.stroke = None;
+        let blue = Color::rgb8(0, 0, 255);
+        let mut shapes = vec![line, group];
+        guide_coloured_outlines(&mut shapes, blue);
+        assert_eq!(shapes[0].stroke.as_ref().map(|s| s.color), Some(blue));
+        let ShapeKind::Group { children } = &shapes[1].kind else {
+            panic!("a group");
+        };
+        assert_eq!(children[0].stroke.as_ref().map(|s| s.color), Some(blue));
+    }
 }
 
 /// The master layers of a book on facing pages, whose objects are
