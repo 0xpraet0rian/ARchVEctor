@@ -1,4 +1,4 @@
-"""Bake the CorelDRAW resources in archvector/_res into archvector/res/*.arve.
+"""Bake the resources (.cdr and .svg) in archvector/_res into archvector/res/*.arve.
 
 Each .cdr is converted with tracedraw-cli, then cleaned: the carried fonts and the
 CMYK profile (blobs) are dropped (they are system fonts and a profile we must not
@@ -14,9 +14,14 @@ SRC = os.path.join(ROOT, "archvector", "_res")
 OUT = os.path.join(ROOT, "archvector", "res")
 NAMES = {  # source file -> baked name
     "legendă.cdr": "legenda",
-    "mira obiect.cdr": "mira-obiect",
-    "mire teren.cdr": "mire-teren",
-    "nord.cdr": "nord",
+    "New/north_arrow.svg": "nord",
+    "New/scale_5cm.svg": "scara-5cm",
+    "New/scale_10cm.svg": "scara-10cm",
+    "New/scale_0.5m.svg": "scara-50cm",
+    "New/scale_1m.svg": "scara-1m",
+    "New/scale_2m.svg": "scara-2m",
+    "New/scale_3m.svg": "scara-3m",
+    "New/scale_6m.svg": "scara-6m",
     "Prima pagină ilustrație.cdr": "prima-pagina",
     "puncte ax.cdr": "puncte-ax",
     "a4_landscape.cdr": "a4-landscape",

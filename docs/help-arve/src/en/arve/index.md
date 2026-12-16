@@ -9,8 +9,8 @@ described. This section covers what ARVE adds on top.
 
 ## What is new in ARVE {#overview}
 
-- The [ArVE panel](arve-docker.md): eight ready-made resources for plates (First
-  page, Legend, North arrow, Ground scales, Object scale and Axis points).
+- The [ArVE panel](arve-docker.md): thirteen ready-made resources for plates (pages,
+  Legend, North arrow, seven graphic scales and Axis points).
 - The [Archaeology plates palette](plates-palette.md): 38 named CMYK colours
   in a bar at the bottom of the window.
 - [Macros](macros.md): built-in macro projects with keys for a proportionate

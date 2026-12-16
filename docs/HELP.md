@@ -99,11 +99,10 @@ thumbnail.
 | **First page** | Opens as a new drawing (the first page of a report). |
 | **A4 portrait** | Opens as a new drawing: an A4 page, upright. |
 | **A4 landscape** | Opens as a new drawing: an A4 page, on its side. |
-| **Legend** | Places a legend in the middle of the view. |
-| **North arrow** | Places a north arrow in the middle of the view. |
-| **Ground scales** | Places ground scales in the middle of the view. |
-| **Object scale** | Places an object scale in the middle of the view. |
-| **Axis points** | Places axis points in the middle of the view. |
+| **Legend** | Drag it onto the drawing. |
+| **North arrow** | Drag it onto the drawing. |
+| **Scale 5 cm**, **10 cm**, **50 cm**, **1 m**, **2 m**, **3 m**, **6 m** | Drag one onto the drawing. |
+| **Axis points** | Drag them onto the drawing. |
 
 The other five need an open drawing with an active layer: with no drawing open
 (or only the Welcome Screen showing) the status bar tells you so. After a

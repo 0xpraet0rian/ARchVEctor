@@ -2,8 +2,8 @@
 //! (soil legend, north arrow, ground scales, object staff, axis points)
 //! and the report's first page. Baked into the program from
 //! archvector/res/*.arve (made by archvector/tools/bake-res.py).
-//! A click places an object in the middle of the view; the first page
-//! opens as a new drawing.
+//! An object is dragged onto the drawing and let go where it should lie;
+//! the first page opens as a new drawing on a click.
 
 use crate::app::App;
 use crate::shelf::{make_item, thumbnail, ShelfItem};
@@ -15,14 +15,19 @@ use tracedraw_core::Command;
 const THUMB: f32 = 72.0;
 
 /// (label, file bytes, opens as a page)
-const RESOURCES: [(&str, &[u8], bool); 8] = [
+const RESOURCES: [(&str, &[u8], bool); 13] = [
     ("First page", include_bytes!("../../../../archvector/res/prima-pagina.arve"), true),
     ("A4 portrait", include_bytes!("../../../../archvector/res/a4-portrait.arve"), true),
     ("A4 landscape", include_bytes!("../../../../archvector/res/a4-landscape.arve"), true),
     ("Legend", include_bytes!("../../../../archvector/res/legenda.arve"), false),
     ("North arrow", include_bytes!("../../../../archvector/res/nord.arve"), false),
-    ("Ground scales", include_bytes!("../../../../archvector/res/mire-teren.arve"), false),
-    ("Object scale", include_bytes!("../../../../archvector/res/mira-obiect.arve"), false),
+    ("Scale 5 cm", include_bytes!("../../../../archvector/res/scara-5cm.arve"), false),
+    ("Scale 10 cm", include_bytes!("../../../../archvector/res/scara-10cm.arve"), false),
+    ("Scale 50 cm", include_bytes!("../../../../archvector/res/scara-50cm.arve"), false),
+    ("Scale 1 m", include_bytes!("../../../../archvector/res/scara-1m.arve"), false),
+    ("Scale 2 m", include_bytes!("../../../../archvector/res/scara-2m.arve"), false),
+    ("Scale 3 m", include_bytes!("../../../../archvector/res/scara-3m.arve"), false),
+    ("Scale 6 m", include_bytes!("../../../../archvector/res/scara-6m.arve"), false),
     ("Axis points", include_bytes!("../../../../archvector/res/puncte-ax.arve"), false),
 ];
 
@@ -40,7 +45,8 @@ fn item_of(name: &str, doc: &Document) -> Option<ShelfItem> {
     Some(make_item(name, shapes, &doc.symbols, &doc.object_styles))
 }
 
-fn place(app: &mut App, item: &ShelfItem) {
+/// Put `item` on the active layer with its centre at `target` (page mm).
+fn place(app: &mut App, item: &ShelfItem, target: Point) {
     let Some(b) = item.bounds() else { return };
     if !app.has_document() || app.show_welcome {
         app.status = crate::i18n::tr("shelf.no_drawing");
@@ -50,7 +56,6 @@ fn place(app: &mut App, item: &ShelfItem) {
         app.status = crate::i18n::tr("shelf.no_layer");
         return;
     };
-    let target: Point = app.view.visible_page_rect(app.canvas_rect).center();
     let c = b.center();
     let d = tracedraw_core::geometry::Vec2::new(target.x - c.x, target.y - c.y);
     let here = app.doc().object_styles.clone();
@@ -73,7 +78,7 @@ fn place(app: &mut App, item: &ShelfItem) {
 }
 
 pub fn arve(app: &mut App, ui: &mut Ui) {
-    ui.label(egui::RichText::new("Click: place in the middle of the view. The first page opens as a new drawing.").small());
+    ui.label(egui::RichText::new("Drag an object onto the drawing and let go where it should lie. Click a page to open it as a new drawing.").small());
     ui.add_space(4.0);
     // Rows of tiles that follow the docker's width.
     let tile = THUMB + 8.0;
@@ -109,7 +114,7 @@ fn tile_ui(app: &mut App, ui: &mut Ui, i: usize, name: &str, bytes: &[u8], is_pa
         Some(t)
     });
     ui.vertical(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(Vec2::splat(THUMB + 8.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(Vec2::splat(THUMB + 8.0), Sense::click_and_drag());
         // A light card, so dark objects (the object scale) show on any theme.
         ui.painter().rect_filled(
             rect,
@@ -135,13 +140,46 @@ fn tile_ui(app: &mut App, ui: &mut Ui, i: usize, name: &str, bytes: &[u8], is_pa
             [THUMB + 8.0, 14.0],
             egui::Label::new(egui::RichText::new(name).small()).truncate(),
         );
-        if resp.clicked() {
-            if is_page {
+        if is_page {
+            if resp.clicked() {
                 let mut d = doc.clone();
                 d.title = name.to_string();
                 app.open_document(d, None);
-            } else if let Some(it) = &item {
-                place(app, it);
+            }
+        } else if let Some(it) = &item {
+            // Dragged out of the docker and let go on the drawing: it lies
+            // where the pointer is, not in the middle of the view.
+            if resp.dragged() {
+                if let Some(pos) = ui.ctx().pointer_latest_pos() {
+                    let over = app.canvas_rect.contains(pos);
+                    ui.ctx().set_cursor_icon(if over {
+                        egui::CursorIcon::Copy
+                    } else {
+                        egui::CursorIcon::Grabbing
+                    });
+                    let layer = egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("arve_drag"));
+                    let painter = ui.ctx().layer_painter(layer);
+                    if let Some(t) = &tex {
+                        let s = t.size_vec2();
+                        let r = Rect::from_center_size(pos, s * (THUMB / s.x.max(s.y)));
+                        painter.image(
+                            t.id(),
+                            r,
+                            Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                            egui::Color32::from_white_alpha(190),
+                        );
+                    }
+                }
+            }
+            if resp.drag_stopped() {
+                if let Some(pos) = ui.ctx().pointer_latest_pos() {
+                    if app.canvas_rect.contains(pos) {
+                        let at = app.view.to_page(pos);
+                        place(app, it, at);
+                    }
+                }
+            } else if resp.clicked() {
+                app.status = "Drag it onto the drawing and let go where it should lie.".into();
             }
         }
     });
