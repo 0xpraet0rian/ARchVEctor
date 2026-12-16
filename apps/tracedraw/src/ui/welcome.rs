@@ -28,6 +28,12 @@ pub(crate) const HISTORY_LEN: usize = 10;
 /// version being built.
 pub(crate) const RELEASES: &[Release] = &[
     Release {
+        version: "1.0.3",
+        date: "2026-12-16",
+        title: "welcome.news.v1_0_3_title",
+        body: "welcome.news.v1_0_3_body",
+    },
+    Release {
         version: "1.0.2",
         date: "2026-12-13",
         title: "welcome.news.v1_0_2_title",
@@ -68,12 +74,6 @@ pub(crate) const RELEASES: &[Release] = &[
         date: "2026-12-02",
         title: "welcome.news.v0_57_0_title",
         body: "welcome.news.v0_57_0_body",
-    },
-    Release {
-        version: "0.56.0",
-        date: "2026-12-01",
-        title: "welcome.news.v0_56_0_title",
-        body: "welcome.news.v0_56_0_body",
     },
 ];
 
