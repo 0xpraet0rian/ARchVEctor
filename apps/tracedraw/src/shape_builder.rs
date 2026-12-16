@@ -561,9 +561,12 @@ impl Snap {
     }
 }
 
-/// Whether `s` is an open curve that cuts parts (#3814), not locked.
+/// Whether `s` is an open curve that cuts parts (#3814), not locked: a
+/// curve left open, or an ellipse made an open arc. The arcs were left
+/// out with neither the closed shapes nor the open curves, so crossing
+/// arcs made no parts (#6274).
 fn open_curve(s: &Shape) -> bool {
-    !s.locked && matches!(s.kind, ShapeKind::Path { closed: false, .. })
+    !s.locked && s.kind.is_open_curve()
 }
 
 /// Whether the tool can cut `s`: a closed curve, rectangle, ellipse, pie
@@ -930,8 +933,23 @@ impl App {
             return false;
         }
         let lines = self.builder_lines();
-        part_at_cut(&areas, &lines, &open, p).is_none()
-            && self.builder_free_room(&areas, &open, &lines, p).is_some()
+        if part_at_cut(&areas, &lines, &open, p).is_some() {
+            return false;
+        }
+        // A room the selected open curves cut, or close a place in, is
+        // theirs: dropping the selection there dropped the curves too, and
+        // the click made the whole room of the guidelines or the page's
+        // edges instead of the part the tool showed (#6472).
+        let size = |q: &BezPath| tracedraw_core::shaping::filled_area(q, Default::default());
+        match (
+            self.builder_free_room(&areas, &open, &lines, p),
+            self.builder_free_room(&areas, &[], &lines, p),
+        ) {
+            (Some(cut), Some(whole)) => {
+                (size(&cut) - size(&whole)).abs() <= 1e-6 * size(&whole).max(1.0)
+            }
+            _ => false,
+        }
     }
 
     /// Add the part under `p` to the drag's parts, once.
@@ -1985,11 +2003,68 @@ fn clip_line(part: &BezPath, a: Point, z: Point) -> Vec<(Point, Point)> {
             ts.push(hit.line_t);
         }
     }
+    pieces_inside(part, line, ts)
+}
+
+/// The stretches of `line` inside `part`, between the parameters `ts`
+/// (0 and 1 among them) where it was found to cross the outline. A
+/// crossing the search missed left a stretch half in and half out, which
+/// was kept or dropped whole by its middle: the hatching ran past the
+/// part's outline to its box (#6267). Each stretch is read at several
+/// points and cut again where it goes in or out.
+fn pieces_inside(
+    part: &BezPath,
+    line: tracedraw_core::geometry::Line,
+    mut ts: Vec<f64>,
+) -> Vec<(Point, Point)> {
+    use kurbo::ParamCurve;
+    const PROBES: usize = 8;
     ts.sort_by(|x, y| x.total_cmp(y));
     ts.dedup_by(|x, y| (*x - *y).abs() < 1e-9);
-    ts.windows(2)
-        .filter(|w| inside(part, line.eval((w[0] + w[1]) / 2.0)))
-        .map(|w| (line.eval(w[0]), line.eval(w[1])))
+    let at = |t: f64| inside(part, line.eval(t));
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for w in ts.windows(2) {
+        let (t0, t1) = (w[0], w[1]);
+        // Each probe stands for the stretch around it; where two
+        // neighbours differ, the crossing between them is found by halving.
+        let probe = |i: usize| t0 + (t1 - t0) * (i as f64 + 0.5) / PROBES as f64;
+        let mut from = t0;
+        let mut state = at(probe(0));
+        for i in 1..PROBES {
+            let (mut lo, mut hi) = (probe(i - 1), probe(i));
+            if at(hi) == state {
+                continue;
+            }
+            for _ in 0..40 {
+                let mid = (lo + hi) / 2.0;
+                if at(mid) == state {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            if state {
+                out.push((from, lo));
+            }
+            from = hi;
+            state = !state;
+        }
+        if state {
+            out.push((from, t1));
+        }
+    }
+    // Stretches meeting end to end are one.
+    let mut joined: Vec<(f64, f64)> = Vec::new();
+    for (a, b) in out {
+        match joined.last_mut() {
+            Some(last) if (a - last.1).abs() < 1e-9 => last.1 = b,
+            _ => joined.push((a, b)),
+        }
+    }
+    joined
+        .into_iter()
+        .filter(|(a, b)| b - a > 1e-12)
+        .map(|(a, b)| (line.eval(a), line.eval(b)))
         .collect()
 }
 
@@ -2442,6 +2517,42 @@ mod tests {
         assert!((area(&low) - 240.0).abs() < 0.5, "{}", area(&low));
     }
 
+    /// #6267: the hatching of a part keeps inside its outline also where
+    /// the search for the line's crossings missed one: the stretch is read
+    /// at several points and cut where it goes out, instead of kept whole
+    /// up to the part's box.
+    #[test]
+    fn the_hatching_stays_inside_a_part_with_a_crossing_missed() {
+        use tracedraw_core::geometry::Line;
+        let mut sq = BezPath::new();
+        sq.move_to((0.0, 0.0));
+        sq.line_to((10.0, 0.0));
+        sq.line_to((10.0, 10.0));
+        sq.line_to((0.0, 10.0));
+        sq.close_path();
+        let line = Line::new(Point::new(-5.0, 5.0), Point::new(15.0, 5.0));
+        // Both crossings missed, then one of them.
+        for ts in [vec![0.0, 1.0], vec![0.0, 0.25, 1.0]] {
+            let got = pieces_inside(&sq, line, ts.clone());
+            assert_eq!(got.len(), 1, "{ts:?}: {got:?}");
+            let (a, b) = got[0];
+            assert!((a.x - 0.0).abs() < 1e-6 && (b.x - 10.0).abs() < 1e-6, "{ts:?}: {got:?}");
+        }
+        // All crossings found: as before.
+        assert_eq!(clip_line(&sq, line.p0, line.p1).len(), 1);
+        // Two rooms on one line, nothing found: both, apart.
+        let mut two = sq.clone();
+        two.move_to((20.0, 0.0));
+        two.line_to((30.0, 0.0));
+        two.line_to((30.0, 10.0));
+        two.line_to((20.0, 10.0));
+        two.close_path();
+        let long = Line::new(Point::new(-5.0, 5.0), Point::new(35.0, 5.0));
+        let got = pieces_inside(&two, long, vec![0.0, 1.0]);
+        assert_eq!(got.len(), 2, "{got:?}");
+        assert!((got[1].0.x - 20.0).abs() < 1e-6 && (got[1].1.x - 30.0).abs() < 1e-6, "{got:?}");
+    }
+
     /// #6047: two one-segment curves crossing twice, as drawn with the
     /// 3-point curve tool. The room between them was a part only when
     /// they were picked in one order (from the Objects panel), not in the
@@ -2473,6 +2584,50 @@ mod tests {
         }
         assert!(areas[0] > 1000.0, "{areas:?}");
         assert!((areas[0] - areas[1]).abs() < 1e-6, "{areas:?}");
+    }
+
+    /// #6274: two open arcs (ellipses made arcs, not curves) crossing
+    /// twice cut out the room between them, as open curves do; before,
+    /// they gave the tool nothing to cut.
+    #[test]
+    fn two_open_arcs_crossing_twice_make_their_room() {
+        for curves in [false, true] {
+            let mut app = App::headless();
+            let layer = app.active_layer().unwrap();
+            let mut ids = Vec::new();
+            for (r, a0, a1) in [
+                (Rect::new(-50.0, -50.0, 50.0, 50.0), 280.0, 80.0),
+                (Rect::new(10.0, -50.0, 110.0, 50.0), 100.0, 260.0),
+            ] {
+                let id = app.engine.new_shape_id();
+                let shape = Shape::new(
+                    id,
+                    ShapeKind::Ellipse {
+                        rect: r,
+                        arc: Some(tracedraw_core::document::EllipseArc {
+                            start_deg: a0,
+                            end_deg: a1,
+                            pie: false,
+                            inner: 0.0,
+                        }),
+                    },
+                );
+                app.run(Command::AddShape { layer, shape });
+                ids.push(id);
+            }
+            app.select(ids.clone());
+            if curves {
+                app.convert_to_curves();
+                let now = app.selection.clone();
+                app.select(now);
+            }
+            app.tool = Tool::ShapeBuilder;
+            let room = app.builder_part_at(Point::new(30.0, 0.0)).expect("the room between the arcs");
+            // The lens of two circles of radius 50 whose centres are 60 apart.
+            let lens = 2.0 * 50f64.powi(2) * (0.6f64).acos() - 30.0 * (4.0 * 2500.0f64 - 3600.0).sqrt();
+            assert!((area(&room) - lens).abs() < 0.03 * lens, "curves {curves}: {} for {lens}", area(&room));
+            assert!(app.builder_part_at(Point::new(-30.0, 0.0)).is_none(), "curves {curves}: outside the room");
+        }
     }
 
     /// #3814: a grid of 6 straight lines each way (open curves) makes
@@ -2769,6 +2924,66 @@ mod tests {
             .builder_part_at(Point::new(r.x0 + 1.0, r.center().y))
             .expect("half the page");
         assert!((area(&half) - r.area() / 2.0).abs() < 1e-3, "{}", area(&half));
+    }
+
+    /// #6472: with Use Page on and only open curves selected, closing in
+    /// a band inside the page, a click on the page round the band makes
+    /// the room the tool showed, the band left out: the click dropped the
+    /// selection as if the room were off it, and made the whole page.
+    #[test]
+    fn use_page_with_open_curves_makes_the_room_shown() {
+        let mut app = App::headless();
+        let layer = app.active_layer().unwrap();
+        let r = app.page_rect();
+        let c = r.center();
+        let mut ids = Vec::new();
+        // Four lines a little past each other at the corners, as drawn.
+        for (a, b) in [
+            ((c.x - 32.0, c.y - 30.0), (c.x + 32.0, c.y - 30.0)),
+            ((c.x + 30.0, c.y - 32.0), (c.x + 30.0, c.y + 32.0)),
+            ((c.x + 32.0, c.y + 30.0), (c.x - 32.0, c.y + 30.0)),
+            ((c.x - 30.0, c.y + 32.0), (c.x - 30.0, c.y - 32.0)),
+        ] {
+            let mut path = BezPath::new();
+            path.move_to(a);
+            path.line_to(b);
+            let id = app.engine.new_shape_id();
+            let shape = Shape::new(
+                id,
+                ShapeKind::Path {
+                    path,
+                    closed: false,
+                },
+            );
+            app.run(Command::AddShape { layer, shape });
+            ids.push(id);
+        }
+        app.select(ids.clone());
+        app.group_selection();
+        app.set_tool(Tool::ShapeBuilder);
+        app.builder.use_page = true;
+        let p = Point::new(r.x0 + 10.0, r.y0 + 10.0);
+        let shown = area(&app.builder_part_at(p).expect("the page round the band"));
+        assert!((shown - (r.area() - 3600.0)).abs() < 1.0, "{shown}");
+        assert!(!app.builder_off_selection(p), "the curves stay picked");
+        let top = |app: &App| -> Vec<ShapeId> {
+            app.doc()
+                .all_layers()
+                .flat_map(|l| l.shapes.iter().map(|s| s.id))
+                .collect()
+        };
+        let before = top(&app);
+        app.builder.parts.clear();
+        app.builder_take(p);
+        app.builder_finish(false);
+        let made: Vec<_> = top(&app)
+            .into_iter()
+            .filter(|id| !before.contains(id))
+            .filter_map(|id| app.doc().find_shape(id))
+            .map(|s| area(&s.page_path()))
+            .collect();
+        assert_eq!(made.len(), 1, "{made:?}");
+        assert!((made[0] - shown).abs() < 0.01 * shown, "{made:?}");
     }
 
     /// #5037: with Use Page on, the page's edges cut only along the

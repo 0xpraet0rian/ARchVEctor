@@ -627,6 +627,7 @@ pub fn language_for_langid(id: u16) -> Option<&'static str> {
         0x2a => "vi",
         0x22 => "uk",
         0x12 => "ko",
+        0x0e => "hu",
         _ => return None,
     })
 }
@@ -872,6 +873,9 @@ mod tests {
         assert_eq!(language_for_locale("ko_KR.UTF-8"), "ko");
         assert_eq!(match_locale("ko-KR"), Some("ko"));
         assert_eq!(match_locale("ko"), Some("ko"));
+        // Hungarian (#6098).
+        assert_eq!(language_for_locale("hu_HU.UTF-8"), "hu");
+        assert_eq!(match_locale("hu-HU"), Some("hu"));
         assert_eq!(language_for_locale("zh_HK.UTF-8"), "zh-TW");
         assert_eq!(language_for_locale("zh_CN.UTF-8"), "zh-CN");
         assert_eq!(language_for_locale("zh_SG"), "zh-CN");
@@ -943,6 +947,7 @@ mod tests {
         assert_eq!(language_for_langid(0x0454), Some("lo"));
         assert_eq!(language_for_langid(0x042a), Some("vi"));
         assert_eq!(language_for_langid(0x0412), Some("ko"));
+        assert_eq!(language_for_langid(0x040e), Some("hu"));
         // Every shipped language has an id, but Esperanto, which Windows
         // has none for (it is picked in Options instead).
         for (code, _) in LANGUAGES.iter().filter(|(c, _)| *c != "eo") {

@@ -303,9 +303,17 @@ fn encode(width: u32, height: u32, rgba: Vec<u8>) -> Option<SharedBytes> {
 }
 
 /// The plate of a picture: the coverage of the plate's ink in grey,
-/// with the picture's alpha.
+/// with the picture's alpha. A picture marked to overprint leaves the
+/// plate as it is beneath it where its pixels have none of the plate's
+/// ink (#6478), as an overprinting fill does: those pixels are clear.
+/// Before, they printed as paper and knocked out the inks under them.
 pub fn plate_picture(s: &Shape, plate: Plate) -> Option<SharedBytes> {
-    let key = format!("{plate:?}");
+    let overprint = s.overprint_fill;
+    let key = if overprint {
+        format!("{plate:?} overprint")
+    } else {
+        format!("{plate:?}")
+    };
     made(s, &key, &|sep| {
         let none = Vec::new();
         let spot = match plate {
@@ -324,7 +332,8 @@ pub fn plate_picture(s: &Shape, plate: Plate) -> Option<SharedBytes> {
                 Plate::Spot(_) => spot.get(i).copied().unwrap_or(0),
             };
             let g = 255 - v;
-            rgba.extend_from_slice(&[g, g, g, *a]);
+            let a = if overprint && v == 0 { 0 } else { *a };
+            rgba.extend_from_slice(&[g, g, g, a]);
         }
         encode(sep.width, sep.height, rgba)
     })
@@ -428,6 +437,15 @@ pub fn picture_cmyk(
 /// objects it holds (groups, clip frames); a picture it gives nothing
 /// for stays.
 pub fn swap_pictures(s: &mut Shape, picture: &dyn Fn(&Shape) -> Option<SharedBytes>) {
+    // An object with bitmap effects is drawn as the picture they make of
+    // it (`Shape::picture`): that picture is split into the inks too
+    // (#6350). Before, its own pixels went on every plate as they were,
+    // so a red object with a texture effect printed grey.
+    if let Some(new) = s.picture().and_then(|pic| picture(&pic)) {
+        if let Some(fx) = s.raster_fx.as_mut() {
+            fx.png = new;
+        }
+    }
     if matches!(s.kind, ShapeKind::Bitmap { .. }) {
         if let Some(new) = picture(s) {
             if let ShapeKind::Bitmap { png, fx, .. } = &mut s.kind {

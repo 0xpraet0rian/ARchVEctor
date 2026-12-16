@@ -6483,9 +6483,11 @@ pub struct Layer {
     /// pages, not counted among the numbered master layers.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub desktop: bool,
-    /// A guides layer: what lies on it is drawn in the layer's colour
-    /// (the document's guide colour when the layer has none), as a
-    /// guideline is, and does not print.
+    /// A guides layer (#5810): the objects on it behave as guidelines.
+    /// They are drawn in the guideline colour over the drawing, snapped
+    /// to with Snap to Guidelines, and never drawn, printed or exported
+    /// with the drawing. Dropping objects on a Guides row of the Objects
+    /// panel puts them here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub guides: bool,
 }
@@ -7571,23 +7573,14 @@ impl Layer {
             guides: false,
         }
     }
-}
 
-/// The outlines of `shapes` (and of what they hold) in `color`: how what
-/// lies on a guides layer shows. Only the outline's colour changes.
-pub fn recolour_outlines(shapes: &mut [Shape], color: crate::Color) {
-    for s in shapes {
-        if let Some(stroke) = s.stroke.as_mut() {
-            stroke.color = color;
-        }
-        match &mut s.kind {
-            ShapeKind::Group { children } => recolour_outlines(children, color),
-            ShapeKind::ClipFrame { frame, contents } => {
-                recolour_outlines(std::slice::from_mut(&mut **frame), color);
-                recolour_outlines(contents, color);
-            }
-            _ => {}
-        }
+    /// A guides layer (#5810) named `name`: its objects behave as
+    /// guidelines and never print.
+    pub fn guides(id: LayerId, name: impl Into<String>) -> Self {
+        let mut l = Layer::new(id, name);
+        l.printable = false;
+        l.guides = true;
+        l
     }
 }
 
@@ -9007,9 +9000,11 @@ impl Document {
         let count = self.pages.len();
         // The headings, found once for the tables of contents (#1660).
         let entries = std::cell::OnceCell::new();
+        // A guides layer's objects are guidelines, not drawing (#5810).
         Ok(self
             .layers_for_page(page)?
             .into_iter()
+            .filter(|l| !l.guides)
             .map(|l| {
                 let master = self.master.iter().any(|m| m.id == l.id);
                 if l.shapes.iter().any(Shape::holds_toc) {
@@ -9048,33 +9043,6 @@ impl Document {
             .iter()
             .position(|p| p.id == page)
             .ok_or(Error::PageNotFound(page))
-    }
-
-    /// [`Document::recolour_guides_layer`] for every guides layer, those
-    /// of the master page too.
-    pub fn recolour_all_guides_layers(&mut self) {
-        let ids: Vec<LayerId> = self
-            .master
-            .iter()
-            .chain(self.pages.iter().flat_map(|p| p.layers.iter()))
-            .filter(|l| l.guides)
-            .map(|l| l.id)
-            .collect();
-        for id in ids {
-            self.recolour_guides_layer(id);
-        }
-    }
-
-    /// Draw what lies on guides layer `id` in the layer's colour, the
-    /// document's guide colour when it has none. Nothing for any other
-    /// layer.
-    pub fn recolour_guides_layer(&mut self, id: LayerId) {
-        let color = self.layer_color(id).unwrap_or(self.metadata.guides.color);
-        if let Ok(layer) = self.layer_mut(id) {
-            if layer.guides {
-                recolour_outlines(&mut layer.shapes, color);
-            }
-        }
     }
 
     /// The colour given to layer `id` (#5799), if any.

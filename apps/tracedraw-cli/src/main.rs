@@ -351,9 +351,21 @@ fn read_document(
     if lower.ends_with(".cdr")
         || lower.ends_with(".cdt")
         || lower.ends_with(".cdrt")
+        || lower.ends_with(".csl")
         || lower.ends_with(".cmx")
     {
-        tracedraw_cdr::open(path)
+        #[cfg(all(
+            target_pointer_width = "64",
+            any(target_os = "linux", target_os = "macos", windows)
+        ))]
+        let store =
+            Some(tracedraw_io::scratch_stream::store as tracedraw_cdr::container::StoreStream);
+        #[cfg(not(all(
+            target_pointer_width = "64",
+            any(target_os = "linux", target_os = "macos", windows)
+        )))]
+        let store = None;
+        tracedraw_cdr::open_with_storage(std::path::Path::new(path), false, store)
             .map(|(d, r)| (d, Some(r)))
             .map_err(|e| e.to_string())
     } else if lower.ends_with(".pdf")
@@ -767,6 +779,7 @@ fn main() -> ExitCode {
                     if lower.ends_with(".cdr")
                         || lower.ends_with(".cdt")
                         || lower.ends_with(".cdrt")
+                        || lower.ends_with(".csl")
                         || lower.ends_with(".cmx")
                     {
                         let _ = tracedraw_cdr::open_bytes(&m, "stress");
