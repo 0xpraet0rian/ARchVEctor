@@ -27,6 +27,8 @@ mod embolden;
 #[cfg(any(windows, all(test, not(target_arch = "wasm32"))))]
 mod installed;
 mod kashida;
+mod legacy_cmap;
+mod system_drawn;
 pub mod traits;
 pub mod type1;
 
@@ -44,11 +46,14 @@ fn tag_bytes(tag: &str) -> [u8; 4] {
 
 use tracedraw_core::document::text_outline::{GlyphLayout, PlacedGlyph};
 
+/// A face's font file as it is read, and the face's index in it.
+type FaceData = (Arc<Vec<u8>>, u32);
+
 pub struct FontSystem {
     /// Installed fonts, then the fonts documents brought (see
     /// [`FontSystem::add_document_fonts`]).
     db: RwLock<fontdb::Database>,
-    faces: Mutex<HashMap<fontdb::ID, Arc<Vec<u8>>>>,
+    faces: Mutex<HashMap<fontdb::ID, FaceData>>,
     families: RwLock<Vec<String>>,
     /// Families that came with documents, sorted.
     document_families: RwLock<Vec<String>>,
@@ -782,14 +787,7 @@ pub fn target_weight(family: &str, bold: bool) -> u16 {
 /// (no code of these code pages holds a zero byte). `None` for other
 /// encodings and for bytes that do not decode.
 fn code_page_name(name: &ttf_parser::name::Name) -> Option<String> {
-    use ttf_parser::PlatformId;
-    let enc = match (name.platform_id, name.encoding_id) {
-        (PlatformId::Windows, 2) | (PlatformId::Macintosh, 1) => encoding_rs::SHIFT_JIS,
-        (PlatformId::Windows, 3) | (PlatformId::Macintosh, 25) => encoding_rs::GBK,
-        (PlatformId::Windows, 4) | (PlatformId::Macintosh, 2) => encoding_rs::BIG5,
-        (PlatformId::Windows, 5) | (PlatformId::Macintosh, 3) => encoding_rs::EUC_KR,
-        _ => return None,
-    };
+    let enc = legacy_cmap::code_page(name.platform_id, name.encoding_id)?;
     let bytes: Vec<u8> = name.name.iter().copied().filter(|b| *b != 0).collect();
     let (text, bad) = enc.decode_without_bom_handling(&bytes);
     (!bad && !text.trim().is_empty()).then(|| text.into_owned())
@@ -1778,7 +1776,7 @@ fn script_of(c: char) -> Option<u8> {
 /// A letter of a right-to-left script (Hebrew, Arabic and their forms,
 /// Syriac, Thaana, N'Ko, and the historic and newer ones in the planes
 /// above: Adlam, Hanifi Rohingya and others).
-fn right_to_left(c: char) -> bool {
+pub fn right_to_left(c: char) -> bool {
     matches!(
         c as u32,
         0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x10800..=0x10FFF | 0x1E800..=0x1EFFF
@@ -2486,8 +2484,24 @@ struct Metrics {
     win_ascent: f64,
     descent: f64,
     line_height: f64,
+    /// Ascent plus descent, without the face's line gap: the character
+    /// height of a text read from a .cdr file (#6689).
+    char_height: f64,
     underline_pos: f64,
     strike_pos: f64,
+}
+
+impl Metrics {
+    /// The height that a paragraph's spacing in percent of the
+    /// character height is taken of: the face's line height, or, for a
+    /// paragraph that says so, its ascent and descent alone (#6689).
+    fn char_height_for(&self, ps: &ParagraphStyle) -> f64 {
+        if ps.leading_without_gap {
+            self.char_height
+        } else {
+            self.line_height
+        }
+    }
 }
 
 struct Line {
@@ -3046,6 +3060,10 @@ impl FontSystem {
                 log::info!("{added} Adobe font faces added");
             }
         }
+        // Faces the system draws whose files are no fonts the database
+        // reads (#6638), after every file.
+        #[cfg(windows)]
+        system_drawn::load_missing(&mut db);
         if let Ok(extra) = EXTRA_FONTS.lock() {
             for data in extra.iter() {
                 let source: Arc<dyn AsRef<[u8]> + Sync + Send> = data.clone();
@@ -3403,11 +3421,23 @@ impl FontSystem {
                 .collect();
             font_file_changes(&known, &fresh_files, |p| p.exists())
         };
-        if new_files.is_empty() && gone.is_empty() {
+        // Faces the system has come to draw from fonts no file holds
+        // (#6638), such as a font program started since.
+        #[cfg(windows)]
+        let lent = {
+            // Read with the fonts free to draw; only the adding waits.
+            let known = system_drawn::Known::of(&self.db());
+            let missing = system_drawn::read_missing(&known);
+            let mut db = self.db.write().unwrap_or_else(|e| e.into_inner());
+            system_drawn::add(&mut db, missing)
+        };
+        #[cfg(not(windows))]
+        let lent: Vec<fontdb::ID> = Vec::new();
+        if new_files.is_empty() && gone.is_empty() && lent.is_empty() {
             return (Vec::new(), Vec::new());
         }
         let before = self.families();
-        let mut loaded = Vec::new();
+        let mut loaded = lent;
         {
             let mut db = self.db.write().unwrap_or_else(|e| e.into_inner());
             for id in &gone {
@@ -3700,7 +3730,9 @@ impl FontSystem {
         let db = self.db();
         let (id, _) = self.own_face(&db, family, bold, italic)?;
         db.with_face_data(id, |d, i| {
-            (i == 0 && ttf_parser::fonts_in_collection(d).is_none()).then(|| Arc::new(d.to_vec()))
+            // A face the system lends (#6638) is drawn, never copied out.
+            (i == 0 && ttf_parser::fonts_in_collection(d).is_none() && !system_drawn::is_lent(d))
+                .then(|| Arc::new(d.to_vec()))
         })
         .flatten()
     }
@@ -4542,12 +4574,17 @@ impl FontSystem {
     fn face_data(&self, id: fontdb::ID) -> Option<(Arc<Vec<u8>>, u32)> {
         let mut cache = self.faces.lock().ok()?;
         let db = self.db();
-        if let Some(d) = cache.get(&id) {
-            let idx = db.face(id)?.index;
-            return Some((d.clone(), idx));
+        if let Some((d, idx)) = cache.get(&id) {
+            return Some((d.clone(), *idx));
         }
-        let (data, idx) = db.with_face_data(id, |d, i| (Arc::new(d.to_vec()), i))?;
-        cache.insert(id, data.clone());
+        // A font mapping its letters only by a Chinese, Japanese or
+        // Korean code page is read through a Unicode map of the same
+        // glyphs (#6747).
+        let (data, idx) = db.with_face_data(id, |d, i| match legacy_cmap::with_unicode_map(d, i) {
+            Some(own) => (Arc::new(own), 0),
+            None => (Arc::new(d.to_vec()), i),
+        })?;
+        cache.insert(id, (data.clone(), idx));
         Some((data, idx))
     }
 
@@ -4825,6 +4862,7 @@ impl FontSystem {
                 win_ascent: s * 0.8,
                 descent: s * 0.2,
                 line_height: s * 1.2,
+                char_height: s,
                 underline_pos: -s * 0.1,
                 strike_pos: s * 0.3,
             };
@@ -4836,9 +4874,8 @@ impl FontSystem {
             return Metrics::default();
         };
         let scale = span.size_pt * PT_MM / face.units_per_em() as f64;
-        let asc = face.ascender() as f64 * scale;
-        let desc = -(face.descender() as f64) * scale;
-        let gap = face.line_gap() as f64 * scale;
+        let (asc, desc, gap) = face_line_metrics(&face);
+        let (asc, desc, gap) = (asc * scale, desc * scale, gap * scale);
         let win = face
             .tables()
             .os2
@@ -4853,6 +4890,7 @@ impl FontSystem {
             win_ascent: win,
             descent: desc,
             line_height: asc + desc + gap,
+            char_height: asc + desc,
             underline_pos: ul.map(|u| u.position as f64 * scale).unwrap_or(-desc * 0.5),
             strike_pos: st.map(|s| s.position as f64 * scale).unwrap_or(asc * 0.35),
         }
@@ -6575,7 +6613,7 @@ impl FontSystem {
                     let advance = if pi == 0 && k == 0 {
                         0.0
                     } else {
-                        ps.line_step(m.line_height, m.size)
+                        ps.line_step(m.char_height_for(ps), m.size)
                     };
                     y -= advance;
                     let start_char = if k == 0 {
@@ -6605,7 +6643,7 @@ impl FontSystem {
             // A drop cap takes the first glyph out of the first line and
             // narrows the lines beside it.
             let cap = glyphs.first().filter(|_| ps.drop_cap_lines > 1).map(|_| {
-                let step = ps.line_step(m_para.line_height, m_para.size);
+                let step = ps.line_step(m_para.char_height_for(ps), m_para.size);
                 let n = ps.drop_cap_lines as f64;
                 let (outline, advance) = drop_cap_outline(glyphs);
                 let below = drop_cap_room_below(step, m_para.ascent, m_para.descent);
@@ -6645,13 +6683,13 @@ impl FontSystem {
                 let Some(pp) = prev else {
                     return hang(m);
                 };
-                let mut a = ps.line_step(m.line_height, m.size);
+                let mut a = ps.line_step(m.char_height_for(ps), m.size);
                 if first {
                     // In percent of the character height, the space
                     // follows the line's font (#2613).
-                    a += ps.space_before_mm(m.line_height);
+                    a += ps.space_before_mm(m.char_height_for(ps));
                     if pp != pi {
-                        a += style_of(pp).1.space_after_mm(m.line_height);
+                        a += style_of(pp).1.space_after_mm(m.char_height_for(&style_of(pp).1));
                     }
                 }
                 a
@@ -6729,7 +6767,7 @@ impl FontSystem {
                     let nudge = if shaped_inside {
                         0.25
                     } else {
-                        (ps.line_step(m_est.line_height, m_est.size) / 4.0).max(0.25)
+                        (ps.line_step(m_est.char_height_for(ps), m_est.size) / 4.0).max(0.25)
                     };
                     let min_w = m_est.size.max(1.0);
                     let mut guard = 0usize;
@@ -6858,7 +6896,7 @@ impl FontSystem {
                 if let (Some(c), 0, Some(l)) = (cap, row, lines.last()) {
                     // The baseline of the cap's last line, in case the
                     // paragraph ends before it.
-                    let step = ps.line_step(m_para.line_height, m_para.size);
+                    let step = ps.line_step(m_para.char_height_for(ps), m_para.size);
                     let last = l.y - (c.lines as f64 - 1.0) * step;
                     cap_below = Some((indent + c.width, last, col, c.depth));
                 }
@@ -6948,7 +6986,7 @@ impl FontSystem {
                     let kept = l
                         .glyphs
                         .iter()
-                        .rposition(|g| !matches!(g.ch, ' ' | '\u{3000}' | '\n' | '\r' | LINE_BREAK))
+                        .rposition(|g| !matches!(g.ch, ' ' | '\t' | '\u{3000}' | '\n' | '\r' | LINE_BREAK))
                         .map_or(0, |i| i + 1);
                     let trimmed = &l.glyphs[..kept];
                     l.x0 + line_width(trimmed, ps, l.x0, tab_step) - trimmed.last().map_or(0.0, |g| g.spacing)
@@ -6992,7 +7030,7 @@ impl FontSystem {
                 // beside it was: a larger word on the first line made the
                 // letter wider than its room (#2575).
                 let mp = metrics.get(g.span).copied().unwrap_or(m);
-                let cap_step = ps.line_step(mp.line_height, mp.size);
+                let cap_step = ps.line_step(mp.char_height_for(ps), mp.size);
                 let below = drop_cap_room_below(cap_step, mp.ascent, mp.descent);
                 let (scale, baseline) =
                     drop_cap_placement(&outline, n, cap_step, line.y, mp.ascent, below);
@@ -7073,13 +7111,16 @@ impl FontSystem {
             let hyphen_w = line.hyphen.as_ref().map(|h| h.advance).unwrap_or(0.0);
             let total_w = content_w + hyphen_w;
             // A centred or right-set line is placed by its letters: the
-            // spaces it ends with and the character spacing after its last
-            // letter take no room (#2586).
+            // spaces and tabs it ends with and the character spacing after
+            // its last letter take no room (#2586; a version 27 menu's
+            // centred titles "DE POLLO" and "CAMARONES" end with a tab to a
+            // stop 66 mm on, and stayed centred in the program that wrote
+            // them, #6663).
             let total_w = match align {
                 TextAlign::Center | TextAlign::Right if line.hyphen.is_none() => {
                     let kept = glyphs
                         .iter()
-                        .rposition(|g| !matches!(g.ch, ' ' | '\u{3000}' | '\n' | '\r' | LINE_BREAK))
+                        .rposition(|g| !matches!(g.ch, ' ' | '\t' | '\u{3000}' | '\n' | '\r' | LINE_BREAK))
                         .map_or(0, |i| i + 1);
                     let trimmed = &glyphs[..kept];
                     let w = line_width(trimmed, ps, x0 - col_start, tab_step);
@@ -7640,6 +7681,7 @@ fn line_metrics(glyphs: &[Glyph], metrics: &[Metrics], fallback: Metrics) -> Met
         m.win_ascent = m.win_ascent.max(gm.win_ascent);
         m.descent = m.descent.max(gm.descent);
         m.line_height = m.line_height.max(gm.line_height);
+        m.char_height = m.char_height.max(gm.char_height);
         m.size = m.size.max(gm.size);
     }
     m
@@ -7766,6 +7808,42 @@ fn tabbed_width(glyphs: &[Glyph], tabs: &[TabStop], step: f64, start: f64) -> f6
         }
     }
     x - start
+}
+
+/// [`tabbed_width`] as a line's fit is judged: the figures after the
+/// decimal point of text set at a decimal stop may run past the line's
+/// end (the stop lies inside it, the point and the decimals hang out),
+/// as prices set at a stop near a frame's right edge do; a price split
+/// from its decimals went to the next line (#6663).
+fn fitted_width(glyphs: &[Glyph], tabs: &[TabStop], step: f64, start: f64) -> f64 {
+    let mut x = start;
+    // Where the decimal point of the text at the last decimal stop
+    // stands, while the line goes on in that text.
+    let mut hang: Option<f64> = None;
+    for (i, g) in glyphs.iter().enumerate() {
+        if g.ch == '\t' {
+            let rest = glyphs.get(i + 1..).unwrap_or(&[]);
+            let (to, stop) = tab_to(x, tabs, step, rest);
+            x = to;
+            let seg = rest
+                .iter()
+                .position(|g| g.ch == '\t')
+                .map_or(rest, |n| rest.get(..n).unwrap_or(rest));
+            hang = match (stop.kind, seg.iter().position(|g| g.ch == '.' || g.ch == ',')) {
+                (TabKind::Decimal, Some(d)) => {
+                    let point = to + seg.iter().take(d).map(|g| g.advance).sum::<f64>();
+                    (point <= stop.pos + 1e-6).then_some(point)
+                }
+                _ => None,
+            };
+        } else {
+            x += g.advance;
+        }
+    }
+    match hang {
+        Some(point) => point.min(x) - start,
+        None => x - start,
+    }
 }
 
 /// The joins a justified line stretches with a kashida (#3827), as (the
@@ -8293,7 +8371,7 @@ impl<'a> Breaker<'a> {
                 Some(l) if l.ch == ' ' || l.ch == '\t' => gs.get(..gs.len() - 1).unwrap_or(gs),
                 _ => gs,
             };
-            tabbed_width(gs, tabs, self.tab_step, start)
+            fitted_width(gs, tabs, self.tab_step, start)
         };
         let mut line: Vec<Glyph> = Vec::new();
         loop {
@@ -8697,6 +8775,38 @@ fn decoration_rects(
     } else {
         vec![Rect::new(a, anchor - thick / 2.0, b, anchor + thick / 2.0)]
     }
+}
+
+/// A face's line ascent, descent (below the baseline, positive) and
+/// line gap in font units. Most faces say these in their line metrics;
+/// some faces for Indian scripts give a descender above the baseline
+/// (a positive number) or no room at all there, which put the caret and
+/// a frame's lines above the letters (#6615). Such a face goes by its
+/// typographic metrics instead, or else by its Windows metrics.
+pub(crate) fn face_line_metrics(face: &ttf_parser::Face) -> (f64, f64, f64) {
+    let em = f64::from(face.units_per_em());
+    let sane = |asc: f64, desc: f64| asc > 0.0 && desc >= 0.0 && asc + desc >= 0.5 * em;
+    let (asc, desc) = (f64::from(face.ascender()), -f64::from(face.descender()));
+    if sane(asc, desc) {
+        return (asc, desc, f64::from(face.line_gap()));
+    }
+    if let Some(os2) = face.tables().os2 {
+        let (ta, td) = (
+            f64::from(os2.typographic_ascender()),
+            -f64::from(os2.typographic_descender()),
+        );
+        if sane(ta, td) {
+            return (ta, td, f64::from(os2.typographic_line_gap()).max(0.0));
+        }
+        let (wa, wd) = (
+            f64::from(os2.windows_ascender()),
+            f64::from(os2.windows_descender()).abs(),
+        );
+        if sane(wa, wd) {
+            return (wa, wd, 0.0);
+        }
+    }
+    (asc, desc.abs(), f64::from(face.line_gap()))
 }
 
 #[cfg(test)]
@@ -10194,6 +10304,37 @@ mod tests {
     }
 
     #[test]
+    fn a_centred_line_ending_in_a_tab_stays_centred() {
+        // A title "DE POLLO" ending with a tab to a stop 66 mm on keeps
+        // the centre of the lines above it (#6663).
+        if !has_fonts() {
+            return;
+        }
+        let f = fonts();
+        let para = ParagraphStyle {
+            tabs: vec![TabStop {
+                pos: 66.0,
+                kind: TabKind::Decimal,
+                leader: None,
+            }],
+            ..Default::default()
+        };
+        let ink = |text: &str| {
+            let l = f.layout(&TextRequest {
+                spans: &[span(text)],
+                frame: None,
+                align: TextAlign::Center,
+                para: &para,
+                on_path: None,
+            });
+            l.path.bounding_box()
+        };
+        let plain = ink("HHH");
+        let tabbed = ink("HHH\t");
+        assert!((plain.x0 - tabbed.x0).abs() < 1e-9, "{plain:?} {tabbed:?}");
+    }
+
+    #[test]
     fn drop_cap_spans_its_lines_without_rising_above_the_text() {
         // The placement alone: a 2 mm tall letter over 3 lines 5 mm apart
         // sits on the third baseline and reaches the first line's top.
@@ -10926,6 +11067,36 @@ mod tests {
         );
     }
 
+    /// A price set at a decimal stop near the line's end stays on the
+    /// line, its decimals hanging past the end, as menus set prices at a
+    /// stop a hair inside the frame's right edge; split at its space, the
+    /// "$" stayed and the figures went to the next line (#6663). Text
+    /// that does not reach the stop's point still wraps.
+    #[test]
+    fn a_price_at_a_decimal_stop_by_the_line_end_stays_on_the_line() {
+        let metrics = [Metrics::default()];
+        let lines = |text: &str, avail: f64| {
+            let glyphs = cells(text);
+            let tabs = [TabStop::new(9.0, TabKind::Decimal)];
+            let mut br = Breaker::new(&glyphs, false, &tabs, 5.0, &metrics, 0, 0);
+            let mut out = Vec::new();
+            while !br.done() && out.len() < 10 {
+                let l = br.next(avail, 0.0);
+                out.push(l.glyphs.iter().map(|g| g.ch).collect::<String>());
+            }
+            out
+        };
+        // "$ 4" ends at the stop (9), ".75" hangs out to 12, past 10.
+        assert_eq!(lines("ab\t$ 4.75", 10.0), vec!["ab\t$ 4.75".to_string()]);
+        // The stop past the line's end: the price goes to the next line.
+        assert_eq!(
+            lines("ab\t$ 4.75", 8.0),
+            vec!["ab\t".to_string(), "$ 4.75".to_string()]
+        );
+        // No point: the text ends at the stop and must fit.
+        assert_eq!(lines("ab\t$ 475", 9.5), vec!["ab\t$ 475".to_string()]);
+    }
+
     /// Kashida (#3827): each word stretches its best-ranked join, the
     /// last of equal ones; the joins share all the room up to their most,
     /// the spaces taking only what is left (#5210), with or without
@@ -11387,6 +11558,47 @@ mod tests {
             ..ParagraphStyle::default()
         });
         assert!((pct - 1.5 * size).abs() < 1e-6, "{pct}");
+    }
+
+    /// #6689: a text read from a .cdr file at 100 % of the character
+    /// height steps its lines by the face's ascent and descent alone; the
+    /// face's line gap (Arial has one) set a thousand lines about 3 %
+    /// longer than the file. Other texts keep the face's line height.
+    #[test]
+    fn a_cdr_texts_character_height_leaves_out_the_line_gap() {
+        if !has_fonts() {
+            return;
+        }
+        let f = fonts();
+        let mut checked = 0;
+        for family in ["Liberation Sans", "FreeSans", "DejaVu Sans", "Inter", "Carlito", "Caladea"] {
+            let mut s = span("one\ntwo");
+            s.font_family = family.into();
+            let m = f.metrics(&s);
+            if m.line_height - m.char_height < 1e-3 {
+                continue;
+            }
+            let gap = |para: ParagraphStyle| {
+                let l = f.layout(&TextRequest {
+                    spans: std::slice::from_ref(&s),
+                    frame: Some(Size::new(100.0, 100.0)),
+                    align: TextAlign::Left,
+                    para: &para,
+                    on_path: None,
+                });
+                l.lines[0].baseline - l.lines[1].baseline
+            };
+            let ours = gap(ParagraphStyle::default());
+            assert!((ours - m.line_height).abs() < 1e-6, "{family}: {ours}");
+            let cdr = gap(ParagraphStyle {
+                leading_without_gap: true,
+                ..ParagraphStyle::default()
+            });
+            assert!((cdr - m.char_height).abs() < 1e-6, "{family}: {cdr}");
+            assert!(cdr < ours, "{family}");
+            checked += 1;
+        }
+        assert!(checked > 0, "no face with a line gap");
     }
 
     /// A strike line or an underline crossing the letters fills with them:
@@ -12691,6 +12903,40 @@ mod tests {
         marks_layout(f, spans).rest
     }
 
+    /// #6615: a face whose line metrics put its descender above the
+    /// baseline (some faces for Indian scripts do) goes by its other
+    /// metrics, so the caret and a frame's lines take the letters' room
+    /// as for a well made face.
+    #[test]
+    fn a_descender_given_above_the_baseline_still_gives_room_below_it() {
+        let good = system_with(&[SELAWIK]).metrics(&TextSpan::new("II", "Selawik", 70.0));
+        let face = ttf_parser::Face::parse(SELAWIK, 0).expect("font");
+        let mut hhea = face
+            .raw_face()
+            .table(ttf_parser::Tag::from_bytes(b"hhea"))
+            .expect("hhea")
+            .to_vec();
+        let flipped = -face.descender();
+        hhea[6..8].copy_from_slice(&flipped.to_be_bytes());
+        let mut os2 = face
+            .raw_face()
+            .table(ttf_parser::Tag::from_bytes(b"OS/2"))
+            .expect("OS/2")
+            .to_vec();
+        // typographic descender flipped too: the Windows metrics are left.
+        let typo = i16::from_be_bytes([os2[70], os2[71]]);
+        os2[70..72].copy_from_slice(&(-typo).to_be_bytes());
+        let bad = with_table(&with_table(SELAWIK, b"hhea", &hhea), b"OS/2", &os2);
+        let m = system_with(&[&bad]).metrics(&TextSpan::new("II", "Selawik", 70.0));
+        let size = 70.0 * PT_MM;
+        assert!(m.descent > 0.1 * size, "{m:?} {good:?}");
+        assert!(m.ascent > 0.7 * size, "{m:?}");
+        assert!(
+            m.line_height >= good.ascent + good.descent - 1e-6 || m.line_height > size,
+            "{m:?} {good:?}"
+        );
+    }
+
     /// #4674: an underline moved down by a share of the size and made
     /// thicker by hand; the strike line is not touched.
     #[test]
@@ -13734,6 +13980,54 @@ mod tests {
                 want.path.elements().len(),
                 "{typed:?} draws the font's letter"
             );
+        }
+    }
+
+    /// An older Chinese font maps its letters only by GBK codes (a
+    /// Windows encoding 3 character map, format 2, no Unicode map): its
+    /// letters were taken from another font, so the text showed in a
+    /// font it was not set in (#6747). They come from the font itself.
+    #[test]
+    fn a_font_mapped_only_by_gbk_codes_draws_its_own_letters() {
+        let face = ttf_parser::Face::parse(SELAWIK, 0).expect("font");
+        let a = face.glyph_index('A').expect("A").0;
+        let b = face.glyph_index('B').expect("B").0;
+        // "A" at code 0x41, Selawik's "B" at the GBK code of 文 (CE C4).
+        let mut keys = [0u16; 256];
+        keys[0xCE] = 8;
+        let mut sub = Vec::new();
+        for v in [2u16, 0, 0] {
+            sub.extend_from_slice(&v.to_be_bytes());
+        }
+        for k in keys {
+            sub.extend_from_slice(&k.to_be_bytes());
+        }
+        // Two sub-headers, then the glyph array they point into.
+        for v in [0x41u16, 1, 0, 10, 0xC4, 1, 0, 4, a, b] {
+            sub.extend_from_slice(&v.to_be_bytes());
+        }
+        let len = sub.len() as u16;
+        sub[2..4].copy_from_slice(&len.to_be_bytes());
+        let mut table = Vec::new();
+        for v in [0u16, 1, 3, 3] {
+            table.extend_from_slice(&v.to_be_bytes());
+        }
+        table.extend_from_slice(&12u32.to_be_bytes());
+        table.extend_from_slice(&sub);
+        let font = with_table(SELAWIK, b"cmap", &table);
+        let fonts = system_with(&[&font, QUICKSAND]);
+        let want = |t: &str| system_with(&[SELAWIK]).outline(&[TextSpan::new(t, "Selawik", 100.0)]);
+        for (typed, like) in [("文", "B"), ("A", "A"), ("A文", "AB")] {
+            let got = fonts.outline(&[TextSpan::new(typed, "Selawik", 100.0)]);
+            let want = want(like);
+            assert_eq!(got.glyphs, want.glyphs, "{typed}");
+            assert_eq!(
+                got.path.elements().len(),
+                want.path.elements().len(),
+                "{typed} draws the font's own letters"
+            );
+            let (g, w) = (got.path.bounding_box(), want.path.bounding_box());
+            assert!((g.x1 - w.x1).abs() < 1e-6 && (g.y0 - w.y0).abs() < 1e-6, "{typed}: {g:?} {w:?}");
         }
     }
 

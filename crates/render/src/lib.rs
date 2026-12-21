@@ -4570,13 +4570,26 @@ impl Renderer<'_> {
         (width_px, height_px): (u32, u32),
         png: &[u8],
     ) -> bool {
-        let Some(img) = image_cache::decode_level(png, 0) else {
-            return false;
-        };
         let b = page_path.bounding_box();
         let Some((layer_at, mut layer, screen)) = self.shadow_target(sh, b) else {
             return true;
         };
+        // From the reduced level of the picture near the size the shadow
+        // is drawn, as the picture is (#853): from the whole picture, a
+        // shadow kept every large photo's full pixels in memory beside
+        // the level shown, so a page of them went past the picture
+        // budget and each frame decoded them again (#6411).
+        let (w0, h0) = (f64::from(width_px.max(1)), f64::from(height_px.max(1)));
+        let level = bitmap_level(
+            screen
+                * sh.silhouette_transform(b)
+                * transform
+                * Affine::new([rect.width() / w0, 0.0, 0.0, -rect.height() / h0, rect.x0, rect.y1]),
+        );
+        let Some(img) = image_cache::decode_level(png, level) else {
+            return false;
+        };
+        let size = if level == 0 { (width_px, height_px) } else { (img.width(), img.height()) };
         bitmap_silhouette(
             &mut layer,
             sh,
@@ -4584,7 +4597,7 @@ impl Renderer<'_> {
             screen,
             transform,
             rect,
-            (width_px, height_px),
+            size,
             &img,
         );
         let _screen = accel::on_screen(self.flags.draft);
@@ -10435,11 +10448,16 @@ pub fn whole_page_area(doc: &Document, page: PageId) -> Option<Rect> {
     }
     let sheet = Rect::new(0.0, 0.0, w, h);
     let reach = sheet.inflate(w * WHOLE_PAGE_REACH, h * WHOLE_PAGE_REACH);
-    let content = doc
-        .content_bounds(page)
-        .ok()
-        .flatten()
+    // What the objects draw, their live effects' copies with them (#6764:
+    // a symmetry's mirrored copies were left out, and the thumbnail showed
+    // only the part drawn by hand).
+    let content = p
+        .layers
+        .iter()
+        .flat_map(|l| &l.shapes)
+        .map(|s| s.visual_bounds_with(&doc.symbols))
         .filter(|b| [b.x0, b.y0, b.x1, b.y1].iter().all(|v| v.is_finite()))
+        .reduce(|a, b| a.union(b))
         .map(|b| b.intersect(reach))
         .filter(|b| b.width() > 0.0 || b.height() > 0.0);
     Some(content.unwrap_or(sheet))
@@ -13868,6 +13886,23 @@ mod tests {
         let pm2 = render_page_image(&plain, page, 25.4).unwrap();
         assert_eq!(px(&pm2, 53, 48), (255, 255, 255));
         assert_eq!(px(&pm2, 53, 52), (255, 255, 255));
+    }
+
+    /// A drawing's thumbnail takes in a symmetry's mirrored copies
+    /// (#6764): its box was the object drawn by hand alone, so the picture
+    /// of the file showed only that part of the drawing.
+    #[test]
+    fn the_whole_page_area_takes_in_mirrored_copies() {
+        let mut s = rect(1, Rect::new(10.0, 10.0, 30.0, 20.0), Color::rgb8(0, 0, 0));
+        s.effects.push(tracedraw_core::live::Effect::Symmetry {
+            center: tracedraw_core::geometry::Point::new(50.0, 0.0),
+            angle: 90.0,
+            lines: 1,
+            rotate: false,
+        });
+        let (doc, page) = doc_with(vec![s]);
+        let area = whole_page_area(&doc, page).expect("area");
+        assert!(area.x0 <= 10.0 + 1e-6 && area.x1 >= 90.0 - 1e-6, "{area:?}");
     }
 
     /// A symmetry's mirrored copy is as see-through as the object (#2121):
@@ -17678,6 +17713,69 @@ mod tests {
             ..Default::default()
         });
         s
+    }
+
+    /// #6411: the shadow of a picture drawn much smaller than its pixels
+    /// is cast from the reduced level near the size drawn, as the picture
+    /// is. It was cast from the whole picture: each large photo's full
+    /// pixels stayed in memory beside the level shown, and a fine
+    /// pattern of see-through pixels sampled one in eight cast a speckled
+    /// shadow where an even half shade belongs.
+    #[test]
+    fn a_pictures_shadow_is_cast_from_the_level_drawn() {
+        let mut source = Pixmap::new(512, 512).expect("source");
+        for (i, pixel) in source.pixels_mut().iter_mut().enumerate() {
+            let (x, y) = (i % 512, i / 512);
+            let alpha = if (x + y) % 2 == 0 { 255 } else { 0 };
+            *pixel = tiny_skia::ColorU8::from_rgba(0, 0, 0, alpha).premultiply();
+        }
+        let mut s = Shape::new(
+            ShapeId(1),
+            ShapeKind::Bitmap {
+                rect: Rect::new(0.0, 3.0, 61.0, 64.0),
+                width_px: 512,
+                height_px: 512,
+                png: source.encode_png().expect("png").into(),
+                fx: None,
+            },
+        );
+        s.fill = Fill::None;
+        s.stroke = None;
+        s.shadow = Some(tracedraw_core::Shadow {
+            offset: tracedraw_core::geometry::Vec2::new(80.0, 0.0),
+            opacity: 1.0,
+            blur: 0.0,
+            color: Color::BLACK,
+            merge: tracedraw_core::live::MergeMode::Normal,
+            ..Default::default()
+        });
+        let (mut doc, page) = doc_with(vec![s]);
+        doc.pages[0].background = None;
+        let img = render_page(
+            &doc,
+            page,
+            &RenderOptions {
+                width: 160,
+                height: 64,
+                view: ViewTransform {
+                    zoom: 1.0,
+                    origin_x: 0.0,
+                    origin_y: 64.0,
+                    stretch_y: 1.0,
+                },
+                ..RenderOptions::default()
+            },
+        )
+        .expect("render");
+        let shade: Vec<u8> = (12..56)
+            .flat_map(|y| (88..134).map(move |x| (x, y)))
+            .map(|(x, y)| img.pixel(x, y).expect("pixel").alpha())
+            .collect();
+        let (lo, hi) = (shade.iter().min().copied(), shade.iter().max().copied());
+        assert!(
+            lo.zip(hi).is_some_and(|(lo, hi)| lo >= 96 && hi <= 160),
+            "an even half shade, not specks: {lo:?}..{hi:?}"
+        );
     }
 
     /// d#2596: the picture of a drop shadow for PDF output follows a

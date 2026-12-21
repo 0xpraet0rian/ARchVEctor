@@ -61,9 +61,7 @@ fn edit_in(ui: &mut Ui, text: &mut String, id: Id, width: f32, rect: Option<Rect
         .unwrap_or_else(|| ui.visuals().widgets.inactive.text_color());
     let font = egui::FontSelection::default().resolve(ui.style());
     let layout = |ui: &Ui, seen: &[SeenChar]| {
-        let shown = seen.iter().map(|unit| unit.ch).collect();
-        let mut job = LayoutJob::simple_singleline(shown, font.clone(), color);
-        job.keep_trailing_whitespace = true;
+        let job = shaped_job(seen, font.clone(), color);
         ui.fonts_mut(|f| f.layout_job(job))
     };
 
@@ -187,6 +185,120 @@ fn edit_in(ui: &mut Ui, text: &mut String, id: Id, width: f32, rect: Option<Rect
         });
     }
     output.response.response
+}
+
+/// The line of `seen` (its characters in the order they are seen) as the
+/// text shaper takes it (#6476). The shaper lays a run of Hebrew or
+/// Arabic letters out from right to left itself, so given in the order
+/// seen the letters of each word were turned round a second time and read
+/// mirrored. Each such letter goes in a section of its own, where it has
+/// nothing to be turned round with: the galley's glyphs stand in the order
+/// seen, one for each of `seen`, as the caret needs them. (A whole word
+/// in typed order would come out right, but the shaper then gives its
+/// galley more glyphs than letters, and the caret would miss.)
+fn shaped_job(seen: &[SeenChar], font: egui::FontId, color: Color32) -> LayoutJob {
+    use egui::epaint::text::{ByteIndex, LayoutSection, TextFormat};
+    let mut job = LayoutJob::simple_singleline(String::new(), font.clone(), color);
+    job.keep_trailing_whitespace = true;
+    job.sections.clear();
+    let format = TextFormat::simple(font, color);
+    let shown = joined_forms(seen);
+    let mut i = 0;
+    while i < seen.len() {
+        let mut j = i + 1;
+        if !tracedraw_text::right_to_left(seen[i].ch) {
+            while j < seen.len() && !tracedraw_text::right_to_left(seen[j].ch) {
+                j += 1;
+            }
+        }
+        let start = job.text.len();
+        job.text.extend(shown[i..j].iter().copied());
+        job.sections.push(LayoutSection {
+            leading_space: 0.0,
+            byte_range: ByteIndex(start)..ByteIndex(job.text.len()),
+            format: format.clone(),
+        });
+        i = j;
+    }
+    job
+}
+
+/// The characters of `seen` as they are drawn: an Arabic letter in the
+/// form its neighbours in the typed text join it with (#6708). Each
+/// right-to-left letter is shaped on its own in [`shaped_job`], so the
+/// shaper could not join them and the letters of an Arabic name stood
+/// apart; the presentation form gives the joined letter, one glyph each.
+fn joined_forms(seen: &[SeenChar]) -> Vec<char> {
+    let mut typed: Vec<(usize, char)> = seen.iter().map(|c| (c.index, c.ch)).collect();
+    typed.sort_by_key(|c| c.0);
+    let at = |i: usize| typed.binary_search_by_key(&i, |c| c.0).ok();
+    // The nearest letter before (or `after`) typed index `i` that is not
+    // a vowel mark.
+    let neighbour = |i: usize, after: bool| -> Option<char> {
+        let mut k = at(i)?;
+        loop {
+            k = if after { k + 1 } else { k.checked_sub(1)? };
+            let c = typed.get(k)?.1;
+            if !arabic_mark(c) {
+                return Some(c);
+            }
+        }
+    };
+    seen.iter()
+        .map(|c| {
+            let Some((start, forms)) = arabic_forms(c.ch) else {
+                return c.ch;
+            };
+            let joins_before = forms > 1 && neighbour(c.index, false).is_some_and(joins_onward);
+            let joins_after = forms == 4
+                && neighbour(c.index, true)
+                    .is_some_and(|n| n == '\u{640}' || arabic_forms(n).is_some_and(|f| f.1 > 1));
+            let form = match (joins_before, joins_after) {
+                (true, true) => 3,
+                (false, true) => 2,
+                (true, false) => 1,
+                (false, false) => 0,
+            };
+            char::from_u32(start + form).unwrap_or(c.ch)
+        })
+        .collect()
+}
+
+/// An Arabic letter's first presentation form (isolated, then final,
+/// initial and medial) and how many forms it has: 4 for a letter that
+/// joins on both sides, 2 for one that joins only the letter before it.
+fn arabic_forms(c: char) -> Option<(u32, u32)> {
+    const BASIC: [(u32, u32); 42] = [
+        (0xFE80, 1), (0xFE81, 2), (0xFE83, 2), (0xFE85, 2), (0xFE87, 2), (0xFE89, 4),
+        (0xFE8D, 2), (0xFE8F, 4), (0xFE93, 2), (0xFE95, 4), (0xFE99, 4), (0xFE9D, 4),
+        (0xFEA1, 4), (0xFEA5, 4), (0xFEA9, 2), (0xFEAB, 2), (0xFEAD, 2), (0xFEAF, 2),
+        (0xFEB1, 4), (0xFEB5, 4), (0xFEB9, 4), (0xFEBD, 4), (0xFEC1, 4), (0xFEC5, 4),
+        (0xFEC9, 4), (0xFECD, 4), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0),
+        (0xFED1, 4), (0xFED5, 4), (0xFED9, 4), (0xFEDD, 4), (0xFEE1, 4), (0xFEE5, 4),
+        (0xFEE9, 4), (0xFEED, 2), (0xFEEF, 2), (0xFEF1, 4),
+    ];
+    let u = c as u32;
+    let found = match u {
+        0x0621..=0x064A => BASIC[(u - 0x0621) as usize],
+        0x067E => (0xFB56, 4),
+        0x0686 => (0xFB7A, 4),
+        0x0698 => (0xFB8A, 2),
+        0x06A9 => (0xFB8E, 4),
+        0x06AF => (0xFB92, 4),
+        0x06CC => (0xFBFC, 4),
+        _ => (0, 0),
+    };
+    (found.1 > 0).then_some(found)
+}
+
+/// Whether the letter `c` joins the letter after it.
+fn joins_onward(c: char) -> bool {
+    c == '\u{640}' || arabic_forms(c).is_some_and(|f| f.1 == 4)
+}
+
+/// An Arabic vowel mark, which a joining looks through.
+fn arabic_mark(c: char) -> bool {
+    matches!(c as u32, 0x064B..=0x065F | 0x0670)
 }
 
 fn rtl_input(event: &Event) -> bool {
@@ -364,6 +476,87 @@ mod tests {
 
     const TYPED: &str = "אני רוצה";
     const SHOWN: &str = "הצור ינא";
+
+    /// The letters of a Hebrew name read right to left on the screen: the
+    /// galley's glyphs, from left to right, are the name as it is seen
+    /// (#6476). The shaper turned the letters of each word round a second
+    /// time, so they read mirrored while the words ran right to left.
+    #[test]
+    fn hebrew_letters_are_laid_out_in_the_order_they_are_seen() {
+        let ctx = crate::theme::ui_context();
+        // The glyphs that show, from left to right.
+        let seen_on_screen = |job: LayoutJob| {
+            let mut got = String::new();
+            let mut out = ctx.run_ui(RawInput::default(), |ui| {
+                let galley = ui.fonts_mut(|f| f.layout_job(job.clone()));
+                let mut glyphs: Vec<_> = galley.rows[0]
+                    .glyphs
+                    .iter()
+                    .filter(|g| g.advance_width > 0.0)
+                    .collect();
+                glyphs.sort_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
+                got = glyphs.iter().map(|g| g.chr).collect();
+            });
+            out.textures_delta.clear();
+            got
+        };
+        let font = egui::FontId::proportional(14.0);
+        for text in [TYPED, "אני 2026 רוצה.tdraw", "(שלום) עולם"] {
+            let seen = tracedraw_text::seen_chars(text).unwrap();
+            let want: String = seen.iter().map(|c| c.ch).collect();
+            if text == TYPED {
+                assert_eq!(want, SHOWN);
+            }
+            // The edit field: one glyph for each character seen, as the
+            // caret counts them.
+            let job = shaped_job(&seen, font.clone(), Color32::WHITE);
+            let mut count = 0;
+            let mut out = ctx.run_ui(RawInput::default(), |ui| {
+                count = ui.fonts_mut(|f| f.layout_job(job.clone())).rows[0]
+                    .glyphs
+                    .len();
+            });
+            out.textures_delta.clear();
+            assert_eq!(count, seen.len(), "{text}");
+            assert_eq!(seen_on_screen(job), want, "{text}");
+            // A label, as the dialog's list of files shows names.
+            let label = tracedraw_text::seen_word_order(text).unwrap();
+            let job = LayoutJob::simple_singleline(label, font.clone(), Color32::WHITE);
+            assert_eq!(seen_on_screen(job), want, "{text}");
+        }
+    }
+
+    /// #6708: the letters of an Arabic name are drawn joined, each in the
+    /// form its neighbours give it, still one glyph per letter for the
+    /// caret; they stood apart, each shaped on its own.
+    #[test]
+    fn arabic_letters_in_the_name_field_are_joined() {
+        // "\u{62d}\u{641}\u{638}" (hah feh zah): initial, medial, final;
+        // "\u{627}\u{631}\u{64a}\u{62f}" (alef reh yeh dal): alef and reh
+        // join only the letter before, so yeh starts again.
+        let text = "\u{62d}\u{641}\u{638} \u{627}\u{631}\u{64a}\u{62f}";
+        let seen = tracedraw_text::seen_chars(text).unwrap();
+        let shown = joined_forms(&seen);
+        assert_eq!(shown.len(), seen.len());
+        let by_typed = |i: usize| {
+            let k = seen.iter().position(|c| c.index == i).unwrap();
+            shown[k]
+        };
+        assert_eq!(by_typed(0), '\u{FEA3}', "hah initial");
+        assert_eq!(by_typed(1), '\u{FED4}', "feh medial");
+        assert_eq!(by_typed(2), '\u{FEC6}', "zah final");
+        assert_eq!(by_typed(3), ' ');
+        assert_eq!(by_typed(4), '\u{FE8D}', "alef isolated");
+        assert_eq!(by_typed(5), '\u{FEAD}', "reh isolated after alef");
+        assert_eq!(by_typed(6), '\u{FEF3}', "yeh initial");
+        assert_eq!(by_typed(7), '\u{FEAA}', "dal final");
+        // Hebrew and Latin letters are left as they are.
+        let hebrew = tracedraw_text::seen_chars(TYPED).unwrap();
+        assert_eq!(
+            joined_forms(&hebrew).into_iter().collect::<String>(),
+            SHOWN
+        );
+    }
 
     #[test]
     fn mixed_name_carets_map_back_to_their_visual_edges() {

@@ -365,8 +365,11 @@ const ARG_CLIP_ZERO: u32 = 40200;
 /// container's flags (0x10), as a version 27 file holds them.
 const CLIP_GROUP_FLAGS: [u8; 4] = [0, 8, 0x80, 0x10];
 const CLIP_CONTAINER_FLAG: u8 = 0x10;
-/// The version 22 curves with a fully transparent uniform lens set this bit.
-const CLEAR_CURVE_FLAG: u8 = 0x08;
+/// Byte 2 of an object's flags for an object with a transparency (version
+/// 16 and later): the version 22 curves with a fully transparent uniform
+/// lens and both see-through objects of the version 23 file of #6407 set
+/// it (#6681).
+const TRANSPARENCY_FLAG: u8 = 0x08;
 /// The flags of a drawing's own layer (byte 3: a layer; byte 0 the kind,
 /// byte 2 set on a master layer).
 const PLAIN_LAYER_FLAGS: [u8; 4] = [0, 0, 0, 0x98];
@@ -2050,7 +2053,10 @@ fn dashed_outline_on_object(s: &Shape) -> Option<Shape> {
     };
     let dashed = |o: &Option<Stroke>| o.as_ref().is_some_and(|o| o.width > 0.0 && !o.dash.is_empty());
     let runs_dashed = spans.iter().any(|sp| dashed(&sp.outline));
-    if !runs_dashed && !dashed(&s.stroke) {
+    // A solid outline of the object's own goes on the characters too
+    // (#6701: with their width 0 the program drew none, dashed or not).
+    let object_pen = s.stroke.as_ref().is_some_and(|o| o.width > 0.0);
+    if !runs_dashed && !object_pen {
         return None;
     }
     let mut out = s.clone();
@@ -2064,7 +2070,7 @@ fn dashed_outline_on_object(s: &Shape) -> Option<Shape> {
             out.stroke = Some(first);
         }
     }
-    let pen = out.stroke.clone().filter(|o| o.width > 0.0 && !o.dash.is_empty());
+    let pen = out.stroke.clone().filter(|o| o.width > 0.0);
     let ShapeKind::Text { spans, .. } = &mut out.kind else {
         return None;
     };
@@ -2243,9 +2249,11 @@ fn fild_framed(v: Ver, id: u32, fill: &Fill, frame: Option<[f64; 8]>) -> Vec<u8>
                     .zeros(5)
                     .u16((s.pos.clamp(0.0, 1.0) * 100.0).round() as u16);
             }
-            // A fountain with clear colours (#5852): the colours end the
-            // body's first part, the block of their alphas follows it.
-            let alpha_frame = frame.filter(|_| late && has_clear_stops(f));
+            // A fountain with clear colours (#5852), or the greys of a
+            // graded transparency (#6407): the colours end the body's
+            // first part, the block of their run and alphas follows it.
+            // Callers give a frame only for those.
+            let alpha_frame = frame.filter(|_| late);
             if alpha_frame.is_none() {
                 inner.zeros(8);
                 if late {
@@ -2287,9 +2295,10 @@ fn has_clear_stops(f: &tracedraw_core::Fountain) -> bool {
 /// holds its run and each colour's transparency, as the version 23 file
 /// attached to #5852 has it after its fountain: `frame` (eight doubles:
 /// the run's centre, x and y, then a matrix a, c, e, b, d, f in the
-/// object box's units, as `parse::linear_frame` reads it), a 1, twelve
-/// zero bytes, then five bytes per colour (its alpha, 255 opaque to 0
-/// clear, two zero bytes, its midpoint in percent, a zero). With the
+/// object box's units, as `parse::linear_frame` reads it), a 1 (0 when
+/// every colour is opaque), twelve zero bytes, then five bytes per
+/// colour (its alpha, 255 opaque to 0 clear, two zero bytes, its
+/// midpoint in percent, a zero). With the
 /// style string's alphas alone the program that saved that file showed
 /// the clear colour opaque until it was clicked there.
 fn fountain_alpha_block(f: &tracedraw_core::Fountain, frame: [f64; 8]) -> Vec<u8> {
@@ -2297,7 +2306,9 @@ fn fountain_alpha_block(f: &tracedraw_core::Fountain, frame: [f64; 8]) -> Vec<u8
     for x in frame {
         data.f64(x);
     }
-    data.u32(1).zeros(12);
+    // 1 with clear colours (the file of #5852), 0 for the opaque greys
+    // of a graded transparency (the version 23 file of #6407).
+    data.u32(u32::from(has_clear_stops(f))).zeros(12);
     for s in f.stops.iter().take(64) {
         let alpha = (s.opacity.clamp(0.0, 1.0) * 255.0).round() as u8;
         let mid = (s.mid.clamp(0.0, 1.0) * 100.0).round() as u8;
@@ -3236,8 +3247,8 @@ fn font_record(
             b.u16(*u);
         }
         if let Some(f) = face {
-            b.pad_to(86).u16(0);
-            for u in "Western".encode_utf16() {
+            b.pad_to(86).u16(u16::from(charset));
+            for u in fonts::charset_script(charset).encode_utf16() {
                 b.u16(u);
             }
             b.pad_to(156).u32(1).u32(2);
@@ -4509,11 +4520,13 @@ fn caps_effect(sp: &TextSpan) -> u8 {
 /// to 27 holds it when no variable font axis is set (#1698; the files
 /// of versions 19 to 21 have none).
 fn font_json(v: Ver, sp: Option<&TextSpan>, charset: u32, tech: &fonts::FaceTech) -> String {
-    let (technology, version) = sp
+    let (technology, version, symbol) = sp
         .and_then(|sp| tech.get(&(sp.font_family.clone(), sp.bold, sp.italic)))
-        .map_or((4, String::new()), |(k, v)| {
-            (*k, v.replace('\\', "\\\\").replace('"', "\\\""))
+        .map_or((4, String::new(), false), |(k, v, symbol)| {
+            (*k, v.replace('\\', "\\\\").replace('"', "\\\""), *symbol)
         });
+    // A symbol font's Latin slot names the symbol character set (#5740).
+    let charset = if charset == 0 && symbol { 2 } else { charset };
     let effect = sp.map_or(0, caps_effect);
     let (family, size, weight, italic, underline, strike, script) = match sp {
         Some(sp) => (
@@ -5490,6 +5503,18 @@ impl<'a> Writer<'a> {
                 if Some(*id) == first_font {
                     style_face = faces[0];
                 }
+                // A symbol font's records name the symbol character set
+                // from version 16, as its font table entry does (#5740).
+                let symbol = v.redirects()
+                    && self
+                        .faces
+                        .iter()
+                        .any(|face| &face.family == f && fonts::face_charset(face) == 2);
+                let charset = if symbol {
+                    2
+                } else {
+                    self.font_charsets.get(id).copied().unwrap_or(0)
+                };
                 for flags in faces {
                     fonts.push(chunk(
                         b"font",
@@ -5498,7 +5523,7 @@ impl<'a> Writer<'a> {
                             *id,
                             f,
                             flags,
-                            self.font_charsets.get(id).copied().unwrap_or(0),
+                            charset,
                             record_of(*id, flags),
                         ),
                     ));
@@ -6778,8 +6803,14 @@ impl<'a> Writer<'a> {
         if container.is_some() {
             flags[2] |= CLIP_CONTAINER_FLAG;
         }
-        if clear_curve {
-            flags[2] |= CLEAR_CURVE_FLAG;
+        // Every object with a transparency record carries the bit, as
+        // both objects of the version 23 file of #6407 (a uniform and a
+        // graded transparency) have it: without it the program that reads
+        // the files opened a version 20 rectangle with a uniform
+        // transparency solid, record and style string notwithstanding
+        // (#6681). Version 22's fully clear curves have it too.
+        if clear_curve || (ttil && v.style_strings()) {
+            flags[2] |= TRANSPARENCY_FLAG;
         }
         if text.is_some() {
             body.push(chunk(b"spnd", self.next_spnd.to_le_bytes().to_vec()));
@@ -6957,11 +6988,37 @@ impl<'a> Writer<'a> {
                     };
                     st.opacity = 1.0;
                 }
+                // Version 16+: a linear run lies in the greys' record, in
+                // the box of the object's own outline (the block of
+                // #5852), and the record holds no points, as the version
+                // 23 file of #6407 the program that reads the files saved
+                // holds it; with the points here and none there that
+                // program opened the object opaque.
+                let frame = if self.v.0 >= 16 {
+                    let mut plain = grey.to_plain(64);
+                    crate::mirror_centred_stops(&mut plain);
+                    plain.handles = Some(h);
+                    // The box of the outline as written, in the space
+                    // `transform` maps to the page.
+                    let local = (inverse * s.page_path()).bounding_box();
+                    linear_frame_of(&plain, page_box, inverse, local)
+                } else {
+                    None
+                };
                 crate::turn_fountain(&mut grey, transform, -1.0, self.v.0 >= 16);
-                let grey_id = self.fill_id(&Fill::Fountain(grey));
-                let at_33 = if self.v.style_strings() { fill_id } else { grey_id };
+                let grey_id = self.fill_id_framed(&Fill::Fountain(grey), frame);
+                // Version 16+: -1 at 33, as that file holds it (and the
+                // version 18 records of #2960). The greys' number (#5399)
+                // and the object's own fill (#5852) there left the object
+                // opaque in that program.
+                let at_33 = if self.v.style_strings() { u32::MAX } else { grey_id };
                 rec.u32(1).u32(at_33).u16(kind).u16(0);
-                for x in [start.x, start.y, end.x, end.y] {
+                let points = if frame.is_some() {
+                    [0.0; 4]
+                } else {
+                    [start.x, start.y, end.x, end.y]
+                };
+                for x in points {
                     rec.i32(units(x));
                 }
                 // 125 at 57 in the version 13 and 15 files of #1257.
@@ -6983,8 +7040,13 @@ impl<'a> Writer<'a> {
                 // own fill was written there, and the program that reads
                 // the files saved showed the object opaque (#6053).
                 // Versions 13 to 15 keep -1 and the object's fill.
+                // Before 27, -1 before the percent, as the version 23
+                // file of #6407 holds it (0 there went out from 0.60.2 on
+                // and the object opened opaque); 27 keeps the 0 of the
+                // version 27 file of #6053.
                 let (at_65, at_105) = if self.v.style_strings() {
-                    (0, self.fill_id(&Fill::Solid(Color::BLACK)))
+                    let at_65 = if self.v.0 >= 27 { 0 } else { u32::MAX };
+                    (at_65, self.fill_id(&Fill::Solid(Color::BLACK)))
                 } else {
                     (u32::MAX, fill_id)
                 };
@@ -7184,7 +7246,8 @@ impl<'a> Writer<'a> {
             }
             None => s,
         };
-        // Dashed characters' outlines go out as the object's (#5138).
+        // Dashed characters' outlines go out as the object's (#5138), and
+        // the object's outline on the characters (#5430, #6701).
         let dashed;
         let s = match dashed_outline_on_object(s) {
             Some(d) => {
@@ -7329,8 +7392,17 @@ impl<'a> Writer<'a> {
             if let Some(m) = merge.filter(|_| self.v.tagged()) {
                 fn ids(s: &Shape, out: &mut Vec<tracedraw_core::ShapeId>) {
                     out.push(s.id);
-                    if let ShapeKind::Group { children, .. } = &s.kind {
-                        children.iter().for_each(|c| ids(c, out));
+                    match &s.kind {
+                        ShapeKind::Group { children, .. } => {
+                            children.iter().for_each(|c| ids(c, out));
+                        }
+                        // A clip frame's transparency goes out on its
+                        // frame, as the files hold it: the frame wrote the
+                        // amount with the Normal mode, so a Subtract
+                        // transparency over a picture came back plain in
+                        // the program that made the file (#5620).
+                        ShapeKind::ClipFrame { frame, .. } => out.push(frame.id),
+                        _ => {}
                     }
                 }
                 let mut all_ids = Vec::new();
