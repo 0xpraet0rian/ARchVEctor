@@ -69,12 +69,6 @@ pub(crate) const RELEASES: &[Release] = &[
         title: "welcome.news.v0_58_0_title",
         body: "welcome.news.v0_58_0_body",
     },
-    Release {
-        version: "0.57.1",
-        date: "2026-12-02",
-        title: "welcome.news.v0_57_1_title",
-        body: "welcome.news.v0_57_1_body",
-    },
 ];
 
 /// The GitHub release page of `version`, with its full list of changes.

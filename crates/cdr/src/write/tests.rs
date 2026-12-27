@@ -1094,6 +1094,48 @@ fn a_line_break_inside_a_paragraph_round_trips() {
     }
 }
 
+/// A run's baseline shift, horizontal shift and angle, and the text's
+/// character and word spacing, survive saving from version 16: they went
+/// out as 0 and as the defaults (#6940, #6942, #6938).
+#[test]
+fn character_shifts_angles_and_spacings_round_trip_from_version_16() {
+    let mut doc = doc_with(Vec::new());
+    let mut ids = doc.ids().clone();
+    let mut raised = TextSpan::new(".99", "Arial", 12.0);
+    raised.baseline_shift_pt = 4.5;
+    let mut turned = TextSpan::new("x", "Arial", 12.0);
+    turned.angle_deg = 10.0;
+    turned.offset_x_pct = 20.0;
+    let mut t = text_shape(
+        &mut ids,
+        vec![TextSpan::new("Price $18", "Arial", 12.0), raised, turned],
+        TextAlign::Left,
+    );
+    if let ShapeKind::Text { para, .. } = &mut t.kind {
+        para.char_spacing_pct = 12.0;
+        para.word_spacing_pct = 130.0;
+    }
+    doc.pages[0].layers[0].shapes = vec![t];
+    doc.set_ids(ids);
+    for v in versions().filter(|v| *v >= 16) {
+        let (back, rep) =
+            crate::open_bytes(&document_to_cdr_version(&doc, v), "back").expect("reads back");
+        let ShapeKind::Text { spans, para, .. } = &back.pages[0].layers[0].shapes[0].kind else {
+            panic!("{v}: {:?}", rep.warnings);
+        };
+        let of = |text: &str| spans.iter().find(|s| s.text == text).cloned();
+        let raised = of(".99").unwrap_or_else(|| panic!("{v}: {spans:?}"));
+        assert!((raised.baseline_shift_pt - 4.5).abs() < 0.1, "{v}: {raised:?}");
+        let turned = of("x").unwrap_or_else(|| panic!("{v}: {spans:?}"));
+        assert!((turned.angle_deg - 10.0).abs() < 1e-3, "{v}: {turned:?}");
+        assert!((turned.offset_x_pct - 20.0).abs() < 1e-6, "{v}: {turned:?}");
+        let plain = of("Price $18").unwrap_or_else(|| panic!("{v}: {spans:?}"));
+        assert!(plain.baseline_shift_pt.abs() < 1e-9 && plain.angle_deg.abs() < 1e-9);
+        assert!((para.char_spacing_pct - 12.0).abs() < 1e-6, "{v}: {para:?}");
+        assert!((para.word_spacing_pct - 130.0).abs() < 1e-6, "{v}: {para:?}");
+    }
+}
+
 /// Paragraphs of one text with alignments of their own keep them in
 /// every version.
 #[test]
@@ -12259,6 +12301,73 @@ fn an_object_with_a_transparency_sets_the_transparency_flag() {
         });
         assert!(flags.contains(&vec![0, 2, 8, 8]), "{v}: {flags:?}");
         assert!(flags.contains(&vec![0, 2, 0, 8]), "{v}: {flags:?}");
+    }
+}
+
+/// #6409: a combined curve with a uniform transparency inside a clip
+/// frame, sent to the back of its contents, carries the transparency
+/// flag as an object on the page does (#6681).
+#[test]
+fn a_transparent_curve_inside_a_clip_frame_sets_the_transparency_flag() {
+    let mut doc = doc_with(Vec::new());
+    let mut ids = doc.ids().clone();
+    let mut path = BezPath::new();
+    for x in [30.0, 50.0] {
+        path.move_to((x, 30.0));
+        path.line_to((x + 10.0, 30.0));
+        path.line_to((x + 10.0, 40.0));
+        path.close_path();
+    }
+    let mut curve = Shape::new(ids.shape(), ShapeKind::Path { path, closed: true });
+    curve.fill = Fill::Solid(Color::rgb8(200, 0, 0));
+    curve.opacity = 0.49;
+    let mut other = Shape::new(
+        ids.shape(),
+        ShapeKind::Rect {
+            rect: Rect::new(25.0, 25.0, 70.0, 50.0),
+            radius: 0.0,
+            corners: None,
+        },
+    );
+    other.fill = Fill::Solid(Color::WHITE);
+    let mut frame = Shape::new(
+        ids.shape(),
+        ShapeKind::Rect {
+            rect: Rect::new(20.0, 20.0, 80.0, 60.0),
+            radius: 0.0,
+            corners: None,
+        },
+    );
+    frame.fill = Fill::None;
+    let pc = Shape::new(
+        ids.shape(),
+        ShapeKind::ClipFrame {
+            frame: Box::new(frame),
+            contents: vec![curve, other],
+        },
+    );
+    doc.pages[0].layers[0].shapes = vec![pc];
+    doc.set_ids(ids);
+    for v in [16u16, 20, 23, 27] {
+        let bytes = without_own_members(&document_to_cdr_version(&doc, v));
+        let (_, tree, riff) = chunk_ids(&bytes);
+        let mut flags = Vec::new();
+        tree.root.walk(&mut |c, _| {
+            if c.is(b"obj ") {
+                if let Some(f) = c.find(b"flgs") {
+                    flags.push(tree.data(&riff, f).to_vec());
+                }
+            }
+        });
+        assert!(flags.iter().any(|f| f.len() == 4 && f[2] & 8 != 0), "{v}: {flags:?}");
+        let (back, _) = crate::open_bytes(&bytes, "back").expect("reads back");
+        let mut all = Vec::new();
+        shapes_on_page(&back.pages[0].layers[0].shapes, Affine::IDENTITY, &mut all);
+        assert!(
+            all.iter().any(|(_, s)| (s.opacity - 0.49).abs() < 1e-2),
+            "{v}: {:?}",
+            all.iter().map(|(_, s)| s.opacity).collect::<Vec<_>>()
+        );
     }
 }
 

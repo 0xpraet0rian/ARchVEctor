@@ -6,6 +6,53 @@ full, row-by-row status.
 
 ## Unreleased
 
+## 0.64.0 (2026-12-24)
+
+- Fix: Gradient of colour points: a point's bar on the drawing has the transparency slider too, as a gradient line's node bar has; the point's transparency could be set only on the property bar (#6953).
+- Fix: Opening .cdr: a picture cropped by moving one corner along a side keeps its crop; an outline with the picture's own bounds and five points was taken as no crop, and the cut-off corner showed (#6960).
+- Fix: Print merge: removing the last column in Configure Columns removes its records, so numbers entered again give their own count; 100 numbers removed and 50 entered still printed 100 (#6956).
+- Fix: Artistic text ending with a line break (Shift+Enter): the caret on the line before the break is drawn on that line, and clicks and the arrow keys there reach it; the empty line after the break took the whole line's characters, so the caret showed on the empty line, typing went to the line above and the arrows skipped it (#6969).
+- Fix: Opening .cdr: a black and white picture coloured with an outline colour and given no fill shows only its dark pixels, in that colour, over what lies under it; its light pixels were drawn white, covering the artwork under it with white boxes (#6963).
+- Fix: Opening or importing a PDF of scanned black and white pages stored with JBIG2 compression (as many scanners save them) brings in each page's picture; the pictures were not read, so every page came in empty (#6955).
+- Fix: Duplicate repeating what was done to the copy: a copy moved and turned (half round, say) about its own centre makes each next copy move on as far again and turn about its own centre; taken as one turn about a point of the page, every other copy came back onto the original (#6966).
+- Fix: Opening .cdr: painterly brush borders listed together before their photos go round the photo each was drawn on, with its own colour and brush; they went round the wrong photos, two round the first one, and round the drawing after a photo that could not be read (#6946).
+- Fix: Shape tool: the rounded corners of curves imported from other programs or made from letters, whose arcs meet their sides a few tenths of a degree off, are found as rounded corners and can be made sharp again; their nodes were taken for sharp corners of their own, and rounding them cut a bump into the curve (#6924).
+- Fix: Saving as .cdr: paragraph text with bullets or numbers, which these files get as one artistic text a line, keeps each paragraph's bullet or number before its first line; they were left out (#6937).
+- Fix: Paragraph text in a right-to-left language (Hebrew, Arabic): a space typed after a word moves the caret a space to the left at once; it stayed by the last letter until the next word was typed (#6930).
+- Fix: Objects panel: a click or a right click on the row of an object on a hidden or locked layer no longer selects it, so it can no longer be moved or deleted from the list, as on the drawing (#6931).
+- Fix: Object > Clip to Frame > Extract Contents leaves the extracted objects selected, ready to move; the empty frame kept the selection, so an arrow key moved it and left the contents behind (#6944).
+- Fix: Undo after cutting every letter of a text just typed gives the letters back; the emptied text was taken away with its Cut, and Undo found nothing to undo or undid an older edit (#6943).
+- Fix: Saving as .cdr (version 16 and later): a text's baseline shift (superscripts, subscripts), the characters' own angle and sideways shift, and its character and word spacing go into the file and come back on opening; they went out as none (#6940, #6942, #6938).
+- Fix: .cdr opening: a version 18 file whose header says `CDRI`, as a file converter writes it, opens; it was "not a CDR file" (#1238).
+- Fix: Shape tool: Edit > Delete, and a key of your own for Delete, take a segment clicked on, as the Delete key does; they took its end node (#6829).
+- Fix: Edit > Repeat does the Transformations panel's Apply again, a move or its copies, on from where the last one left the selection; it said Repeat was not available, or repeated an older drag (#6918).
+- Fix: A clip frame among a symbol's objects can be edited while the symbol is: Edit Contents (the bar, the menu, the key or a Ctrl+click) did nothing there. Finishing it goes back to editing the symbol (#6916).
+- Fix: Wireframe: the Shape tool finds a curve's segment, and a polygon's side, only near the thin line drawn; a thick outline still widened the area that picked it, as the Pick tool no longer does since 0.63.0 (#6818).
+- Fix: A corner handle that scales in proportion mirrors the selection only once the pointer crosses the fixed corner along the diagonal, both ways at once; a line of text made smaller with the pointer slipping past its bottom side was turned upside down (#6847).
+- Fix: Windows: a press of Backspace sent by a typing program for fonts made before Unicode, together with a backspace character of its own, takes back one letter, not two; joined letters typed that way lost the letter before them since 0.63.0 (#6894).
+- Fix: Saving as .cdr: centred and right-aligned paragraph text, which these files get as one artistic text a line, keeps its alignment; its lines came out left-aligned when edited in the other program (#5740).
+- Fix: Paragraph text: a line ended by a line break (Shift+Enter) in fully justified text is spread to the frame's width like the paragraph's other lines; it was left as set, as if it ended the paragraph (#6904).
+- Fix: Text > Convert to Artistic Text keeps the lines a paragraph text's frame gave it, each wrapped line ending in a line break; the text ran on in one long line (#6901).
+- Fix: PDF import: a lattice-form shading (type 5) comes in as a mesh fill with its vertices' colours; it came in flat grey (#6896).
+- Fix: .cdr opening (version 15): a linear fountain fill on an object bent by an envelope keeps its colours where the file places them; the run came out shifted by the object's matrices before the envelope (#6524).
+- Fix: Objects panel: an object in a group inside a clip frame drags out of it onto the layer, the rest of the group staying inside, and changes place within its group; the drag did nothing (#6803).
+- Fix: Saving as .cdr: a text fitted to a path, which these files get as the outlines of its letters, is named in the status once the file is saved, as mesh fills are; it became curves without a word (#6812).
+- Fix: .cdr opening: a text spaced in percent of the character height in a face that measures its lines by its typographic ascent and descent (FreeSans, Caladea and many others) keeps its line spacing; since 0.63.0 its lines came out a sixth or so too close, compressed spacing crushing them on top of each other (#6845).
+- Fix: Export panel: a slice's area link (Show it in the drawing) keeps the selection, brings the slice into view and shades it on the drawing for a moment; it only went to the page, which cleared the selection, and did not show which part of the page the slice was (#6860).
+- Fix: Drawing and page tabs: a name in Arabic or Hebrew reads from right to left on its tab, its first word on the right, as in the menus; the tab showed its words from left to right (#6851).
+- Fix: Drawing speed: objects with a conical, square or diamond fountain fill redraw faster, as their colours along the fill are worked out once instead of again for every pixel; with CMYK colours and a colour profile the gain is larger (#6877).
+- Fix: View > Proof Colors: a grey picture (a grey gradient) proofed with Map gray to CMYK black on and a CMYK profile shows its greys smooth; it showed bands, as each grey was mixed with the proof of colours next to it (#6865).
+- Fix: Text on a path: a text centred on a circle (the top or the bottom, set off the curve) scaled with the Pick tool's handles grows where it stands; it moved round the circle, further the bigger the scale, in the drag outline and on release (#6760).
+- Fix: Number fields: holding the mouse button down on a spin arrow steps the value again and again after a short wait, faster the longer it is held, as a spin box does; it stepped once. A click still steps once and a drag along the arrows still slides the value (#6753).
+- Fix: DXF opening: a dimension of a CAD drawing comes in as the lines, arrows and text it is drawn with (its block), grouped as one "Dimension"; dimensions were left out of the drawing (#6822).
+- Fix: Automation (MCP) `open`: a large `.cdr` or other file read in the background is fully open before the next call, so the calls after it see its pages and objects; they saw the empty drawing that was there before (#6850).
+- Fix: Page > Fit Page to Drawing moves the guidelines with the drawing, so they stay on the objects they were placed on; they kept their place on the old page (#6852).
+- Fix: Paste while a group is open for editing (in focus) puts the pasted objects inside that group, above what is in it; they landed outside the group (#6856).
+- Fix: Duplicate Page names the copy of a page with a numbered default name by its place ("Page 3"), as a new page is named; it was called "Page 2 (copy)". A page with a name of its own keeps "(copy)" (#6867).
+- Fix: macOS: opening a large `.cdr` reads the free memory of the computer, so its pictures keep their full size; the pictures of a large file were scaled down as if the computer had only 2 GB (#6875).
+- Fix: Printing on Linux tells the printer queue the paper of a standard sheet (A4, A3, A5, Letter, Legal, Tabloid), so a sheet of A4 on a queue set to another paper size prints in its place; it came out shifted down (#6843).
+- Fix: Printing on Windows: a sheet of a size the printer driver does not list (13 x 19 in) is asked of the driver as a custom paper of that size, so it prints full size; it came out at about half its size in a corner (#6789).
+
 ## 0.63.0 (2026-12-20)
 
 - Fix: Create Boundary goes round the outer edge of what is selected alone, as a lasso round it: holes inside that edge (a badge whose letters are cut out of it) are no longer part of the boundary, which went round every hole too. White Underbase still leaves the holes bare (#6811).

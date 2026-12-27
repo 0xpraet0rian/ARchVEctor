@@ -1244,6 +1244,39 @@ fn rotate_mode_skews_with_the_sides_and_turns_about_the_moved_centre() {
     assert!(close(b.width(), 30.0) && close(b.height(), 50.0), "{b:?}");
 }
 
+/// A corner of a low box (a line of text) dragged inward, the pointer
+/// slipping just below the bottom side while it is still well inside
+/// the width, makes the box smaller and keeps it upright: it is not
+/// mirrored on one axis (#6847). Past the anchor along the diagonal it
+/// is mirrored both ways.
+#[test]
+fn a_corner_slipping_past_one_side_does_not_mirror_one_axis() {
+    let app = App::headless();
+    let b = Rect::new(0.0, 0.0, 100.0, 10.0);
+    let scale = |current: Point| {
+        app.preview_transform_of(&Drag::Scale {
+            handle: Handle::NE,
+            anchor: Point::new(0.0, 0.0),
+            start_bounds: b,
+            current,
+            grab: tracedraw_core::geometry::Vec2::ZERO,
+            mods: HandleMods::default(),
+            snapped: (false, false),
+            flat: (false, false),
+            start_geometry: None,
+            frame: None,
+        })
+        .expect("transform")
+    };
+    let t = scale(Point::new(60.0, -2.0));
+    let [a, _, _, d, _, _] = t.as_coeffs();
+    assert!(a > 0.0 && d > 0.0, "upright: {t:?}");
+    assert!(close(a, d) && a < 1.0, "smaller, in proportion: {t:?}");
+    let t = scale(Point::new(-50.0, -5.0));
+    let [a, _, _, d, _, _] = t.as_coeffs();
+    assert!(a < 0.0 && d < 0.0 && close(a, d), "mirrored both ways: {t:?}");
+}
+
 #[test]
 fn handle_modifiers_shape_the_scale() {
     let app = App::headless();
@@ -4184,6 +4217,16 @@ fn delete_removes_a_clicked_segment_and_keeps_its_nodes() {
     // One undo step puts the side back.
     app.undo();
     assert_eq!(path_of(&app), before);
+    // Edit > Delete, which a key of the user's own for Delete runs, takes
+    // the segment too, not its end node (#6829).
+    click_at(&ctx, &mut app, at, Modifiers::NONE);
+    assert!(app.chosen_segment().is_some());
+    assert!(crate::ui::menus::run_command(&mut app, &ctx, "menu.edit.delete"));
+    let after = path_of(&app);
+    assert!(!has_close(&after), "{after:?}");
+    let mut a = corners(&after);
+    a.sort_by_key(key_of);
+    assert_eq!(a, b, "every corner stays");
 }
 
 #[test]
@@ -11609,6 +11652,46 @@ fn converting_text_keeps_its_letters_in_place() {
     assert!(!kind(&app), "artistic again");
     let back = first_letter(&app);
     assert!((back - before).hypot() < 0.01, "{back:?} for {before:?}");
+}
+
+/// Paragraph text whose frame wraps it over several lines, converted to
+/// artistic text, keeps those lines, each line's first letter where it
+/// was (#6901: the text ran on in one long line).
+#[test]
+fn paragraph_text_made_artistic_keeps_its_lines() {
+    tracedraw_text::install();
+    let (_ctx, mut app, _rect) = setup();
+    app.select(Vec::new());
+    app.text_size_pt = 12.0;
+    app.start_text(Point::new(80.0, 80.0), Some(tracedraw_core::geometry::Size::new(40.0, 60.0)));
+    app.text_insert("one two three four five six seven eight nine ten eleven twelve");
+    app.finish_text();
+    let id = app.selection[0];
+    let lines = |app: &App| {
+        let s = app.doc().find_shape(id).expect("text").clone();
+        let l = tracedraw_core::document::text_glyph_layout(&s.kind).expect("a text engine");
+        let mut ys: Vec<f64> = Vec::new();
+        for g in &l.glyphs {
+            let y = (s.transform * (g.transform * Point::ZERO)).y;
+            if !ys.iter().any(|v| (v - y).abs() < 0.01) {
+                ys.push(y);
+            }
+        }
+        ys
+    };
+    let before = lines(&app);
+    assert!(before.len() > 2, "wrapped: {before:?}");
+    app.toggle_text_kind();
+    let s = app.doc().find_shape(id).expect("text").clone();
+    let ShapeKind::Text { frame: None, spans, .. } = &s.kind else {
+        panic!("artistic: {:?}", s.kind);
+    };
+    let text: String = spans.iter().map(|sp| sp.text.as_str()).collect();
+    assert_eq!(text.split('\u{2028}').count(), before.len(), "{text:?}");
+    assert!(!text.contains(" \u{2028}"), "the wrap's space is the break: {text:?}");
+    let after = lines(&app);
+    assert_eq!(after.len(), before.len(), "{after:?} for {before:?}");
+    assert!((after[0] - before[0]).abs() < 0.01, "{after:?} {before:?}");
 }
 
 /// Artistic text converted to paragraph text gets a frame as tall as its
@@ -32977,6 +33060,28 @@ fn an_object_dropped_on_an_empty_clip_frame_goes_inside() {
     assert!(app.drop_frame.is_none());
 }
 
+/// Extract Contents leaves the contents selected, not the empty frame:
+/// an arrow key moved the frame and left the contents behind (#6944).
+#[test]
+fn extracted_contents_come_out_selected() {
+    let (_ctx, mut app, first) = setup();
+    app.select(vec![first]);
+    app.delete_selection();
+    let (rect, text) = text_and_frame(&mut app, true, false);
+    app.place_inside(vec![text], rect);
+    let clip = app.doc().top_level_of(text).expect("clip frame");
+    app.select(vec![clip]);
+    app.extract_clip_contents();
+    assert_eq!(app.selection, vec![text], "the contents are picked");
+    app.settings.extract_frees_frame = true;
+    app.select(vec![text]);
+    app.place_inside(vec![text], clip);
+    let clip = app.doc().top_level_of(text).expect("clip frame again");
+    app.select(vec![clip]);
+    app.extract_clip_contents();
+    assert_eq!(app.selection, vec![text], "also when the frame is freed");
+}
+
 /// The Fit Objects to Path panel's Order list opens on a click and a
 /// row picked in it changes the order the objects go along the path,
 /// which the preview follows; with one object to fit (the path is the
@@ -37210,4 +37315,65 @@ fn in_wireframe_a_thick_outline_is_picked_only_on_its_line() {
     app.wireframe = true;
     assert_eq!(app.hit_test(near), None, "in Wireframe nothing shows there");
     assert_eq!(app.hit_test(Point::new(10.0, 25.0)), Some(id));
+}
+
+/// The Shape tool in Wireframe too: a curve's segment is found only near
+/// its thin line, not out to the width its outline has when shown
+/// normally (#6818).
+#[test]
+fn in_wireframe_the_shape_tool_finds_a_segment_only_on_its_line() {
+    let (ctx, mut app, _) = setup();
+    app.apply_outline_width(10.0);
+    app.convert_to_curves();
+    app.set_tool(Tool::Shape);
+    frame(&ctx, &mut app, Vec::new(), Modifiers::NONE);
+    // 4 mm below the bottom side at y = 10: inside the 10 mm outline.
+    let near = Point::new(35.0, 6.0);
+    assert!(app.segment_at(near).is_some(), "the outline shows there");
+    app.wireframe = true;
+    assert!(app.segment_at(near).is_none(), "in Wireframe nothing shows there");
+    assert!(app.segment_at(Point::new(35.0, 10.0)).is_some());
+}
+
+/// #6883: with Snap To > Objects on, the Pen finds another object's
+/// node, side midpoint and edge before its first click and while a path
+/// is drawn, showing the mark with its name, and a click lands there.
+#[test]
+fn the_pen_snaps_to_other_objects_points_and_edges() {
+    use crate::snap_points::SnapMode;
+    let (ctx, mut app, _) = setup();
+    app.select(Vec::new());
+    app.snap.off = false;
+    app.snap.grid = false;
+    app.snap.objects = true;
+    app.snap.guides = false;
+    app.snap.page = false;
+    app.set_tool(Tool::Pen);
+    let hover = |app: &mut App, p: Point| {
+        let at = app.view.to_screen(p);
+        frame(&ctx, app, vec![Event::PointerMoved(at)], Modifiers::NONE);
+        frame(&ctx, app, vec![Event::PointerMoved(at)], Modifiers::NONE);
+        app.snap_mark.get()
+    };
+    // The rectangle runs 10..60 across, 10..40 down.
+    let corner = hover(&mut app, Point::new(10.4, 10.3)).expect("a mark at the corner");
+    assert_eq!(corner.mode, SnapMode::Node, "{corner:?}");
+    assert!((corner.point - Point::new(10.0, 10.0)).hypot() < 1e-6);
+    let mid = hover(&mut app, Point::new(35.3, 10.4)).expect("a mark at the midpoint");
+    assert_eq!(mid.mode, SnapMode::Midpoint, "{mid:?}");
+    let edge = hover(&mut app, Point::new(22.0, 10.4)).expect("a mark on the edge");
+    assert_eq!(edge.mode, SnapMode::Edge, "{edge:?}");
+    assert!((edge.point.y - 10.0).abs() < 1e-6, "{edge:?}");
+    // The first click lands on the corner.
+    click_page(&ctx, &mut app, Point::new(10.4, 10.3));
+    let first = app
+        .curve
+        .as_ref()
+        .and_then(|c| c.nodes.first())
+        .map(|n| n.0)
+        .expect("a first node");
+    assert!((first - Point::new(10.0, 10.0)).hypot() < 1e-6, "{first:?}");
+    // While drawing: the far corner.
+    let far = hover(&mut app, Point::new(59.6, 39.7)).expect("a mark while drawing");
+    assert_eq!(far.mode, SnapMode::Node, "{far:?}");
 }
